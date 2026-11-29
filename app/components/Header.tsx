@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import styles from './Header.module.css';
-import CartIcon from './CartIcon';
 import { isOriginalDocsPath, isOriginalPath } from '@/lib/original';
 
 const ORIGINAL_NAV = [
@@ -50,9 +49,8 @@ export default function Header() {
           />
           {isOriginal && <span className={styles.variantBadge}>ORIGINAL</span>}
         </Link>
-        {/* Phones: cart and menu button sit next to the logo, links open below */}
+        {/* Phones: menu button sits next to the logo, links open below */}
         <div className={styles.mobileActions}>
-          <CartIcon />
           <button
             type="button"
             className={styles.menuButton}
@@ -71,7 +69,6 @@ export default function Header() {
                 <Link href={item.href} onClick={() => setOpen(false)}>{item.label}</Link>
               </li>
             ))}
-            <li className={styles.cartItem}><CartIcon /></li>
           </ul>
         </nav>
       </header>

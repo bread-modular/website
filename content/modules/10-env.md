@@ -95,7 +95,7 @@ This is the same as MIDI MODE, but it will also modulate CV2 using the velocity.
 
 ## Additional Parts
 
-> This section is only relevant if you are buying the semi-assembled module. You have to source and solder the following parts. You can check our guide on [common parts](/docs/technical-details/common-parts) for where to source these components.
+> This section is only relevant if you are assembling the module yourself. You have to source and solder the following parts. You can check our guide on [common parts](/docs/technical-details/common-parts) for where to source these components.
 
 * 2.54 mm header pins (5-pin) - 2
 * Circular pin header sockets (5-pin) - 2

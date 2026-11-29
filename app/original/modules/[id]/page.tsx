@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import Layout from '@/app/components/Layout';
 import { getModuleData } from '@/lib/modules';
-import PricingSection from './PricingSection';
+import Link from 'next/link';
 import MarkdownContent from '@/app/components/media/MarkdownContent';
 import ModuleNav from '@/app/components/ModuleNav';
 import ModuleImage from './ModuleImage';
@@ -64,12 +64,11 @@ export default async function ModulePage({ params }: {params: Promise<{ id: stri
           <h1>{moduleData.title}</h1>
           <p className={styles.description}>{moduleData.description}</p>
 
-          <PricingSection 
-            versions={moduleData.versions} 
-            checkout={moduleData.checkout} 
-            moduleId={moduleData.id}
-            moduleTitle={moduleData.title}
-          />
+          <div className={styles.buildSection}>
+            <Link href="/docs/getting-started/build-it-yourself" className={styles.buildButton}>
+              BUILD IT YOURSELF
+            </Link>
+          </div>
         </div>
         <ModuleImage
           src={moduleData.image}
