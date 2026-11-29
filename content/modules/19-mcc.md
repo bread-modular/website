@@ -54,7 +54,7 @@ This module is designed to work with the [16bit](/original/modules/16bit) as a w
 
 ## Additional Parts
 
-> This section is only relevant if you are purchasing the semi-assembled module. You must source and solder the following parts. You can check our guide on [common parts](/docs/technical-details/common-parts) for sourcing these components.
+> This section is only relevant if you are assembling the module yourself. You must source and solder the following parts. You can check our guide on [common parts](/docs/technical-details/common-parts) for sourcing these components.
 
 * 2.54mm Header Pins (5-pin) - 2
 * Circular Pin Header Sockets (5-pin) - 4

@@ -51,7 +51,7 @@ This module does not come with any cables. Here's a guide on cables for you to s
 
 ## Additional Parts
 
-> This section is only relevant if you are buying the semi-assembled module. You have to source & solder the following parts. You can check our guide on [common parts](/docs/technical-details/common-parts) for where to source these components.
+> This section is only relevant if you are assembling the module yourself. You have to source & solder the following parts. You can check our guide on [common parts](/docs/technical-details/common-parts) for where to source these components.
 
 * 2.54mm Header Pins (5pin) - 2
 * Cicular Pin Header Sockets (8pin) - 2

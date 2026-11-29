@@ -48,7 +48,7 @@ Once assembled with modules, the size is very similar to that of an Elektron Dig
 
 ## Additional Parts
 
-> This section is only relevant if you are buying the semi-assembled module. You have to source & solder the following parts. You can check our guide on [common parts](/docs/technical-details/common-parts) for where to source these components.
+> This section is only relevant if you are assembling the module yourself. You have to source & solder the following parts. You can check our guide on [common parts](/docs/technical-details/common-parts) for where to source these components.
 
 [io/]
 

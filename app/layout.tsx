@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { CartProvider } from "@/lib/cart";
 import { Analytics } from '@vercel/analytics/next';
 import NavigationLoader from './components/NavigationLoader';
 
@@ -47,9 +46,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/favicon.png" />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
-        <CartProvider>
-          {children}
-        </CartProvider>
+        {children}
         <NavigationLoader />
         <Analytics/>
       </body>
