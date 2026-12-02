@@ -62,11 +62,11 @@ export const FIRMWARES: Firmware[] = [
     description: 'A four channel mixer with two returns: SEND A and SEND B from every channel, and a MAIN out. It is a USB audio interface too, 6 in and 4 out, and its 15 knobs are USB-MIDI CCs. Set it up from your browser over USB.',
     features: [
       'Device name: the name your computer shows for its audio, MIDI and serial ports.',
-      'Pot law: linear, or log like an audio taper pot, for the mix inside the module.',
-      'Knob CC law: linear, log or inverse log, with a curve of the CC value over the knob.',
-      'Returns: RETURN A and RETURN B mix their jack, the computer\'s RTN channel over USB, or both.',
+      'Pot law: linear (the default), or log like an audio taper pot, for the mix inside the module.',
+      'Knob CC law: inverse log by default, so a DAW fader follows the same travel as the mix; or linear or log, with a curve of the CC value over the knob.',
+      'Returns: RETURN A and RETURN B mix their jack (the default), the computer\'s RTN channel over USB, or both.',
       'Every knob is a USB-MIDI CC: VOL, SEND A and SEND B of each channel, the returns and MAIN.',
-      'Settings are heard at once. Save them to the module, or go back to the defaults.',
+      'Every change is heard at once and saved in the module as you make it; or go back to the defaults.',
     ],
   },
 ];

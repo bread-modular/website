@@ -7,26 +7,28 @@ const markup = `<div id="app">
     <span class="bbrand">MULTI-MIX</span>
     <span class="badge" id="barLink"><span class="dot"></span><span id="barLinkText">Not connected</span></span>
     <span class="bsp"></span>
-    <button class="bbtn warn" id="barSave" hidden title="The module runs these settings now, but they are not stored: tap to save them">SAVE</button>
-    <button class="bbtn ico" id="menu" aria-label="Connection and saving" title="Connection, save, reset"><svg width="16" height="12" viewBox="0 0 16 12"><path d="M1 1h14M1 6h14M1 11h14"/></svg></button>
+    <span class="bfw" id="barFw"></span>
+    <span class="bstate hidden" id="barSave" role="status"></span>
+    <button class="bbtn ico" id="menu" aria-label="Connection and settings" title="Connection, reset, firmware"><svg width="16" height="12" viewBox="0 0 16 12"><path d="M1 1h14M1 6h14M1 11h14"/></svg></button>
   </header>
   <main id="settings"><div class="wrap">
     <div class="notice" id="oldfw" role="alert" hidden>
-      <strong>This page needs firmware 0.4.0 or newer.</strong>
-      <span id="oldfwText">The module did not answer the settings query.</span>
+      <strong id="oldfwTitle">This page needs firmware 0.4.0 or newer.</strong>
+      <span id="oldfwText">The module answered, but not with settings.</span>
+      <span id="oldfwMore"></span>
+      <div class="row"><button class="btn primary" id="reconnect">Reconnect</button></div>
     </div>
 
     <section class="card" aria-labelledby="hName">
       <h5 id="hName">Device name<span class="sp"></span><span class="tag" id="nameCount">0 / 32</span></h5>
       <p class="info">The name your computer shows for the module's USB audio, MIDI and serial ports. 1 to 32 characters, plain ASCII, no <b>=</b>.</p>
       <div class="row">
-        <label class="field"><input id="name" type="text" maxlength="32" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Device name" disabled></label>
-        <button class="btn primary" id="nameSave" disabled>Save</button>
+        <label class="field"><input id="name" type="text" maxlength="32" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="done" aria-label="Device name" disabled></label>
       </div>
       <p class="msg" id="nameMsg"></p>
       <div class="restart" id="restartRow">
         <p class="info" id="restartText">A new name takes effect after the module re-enumerates on USB: restart it here, or unplug it and plug it back in.</p>
-        <button class="btn" id="restart" disabled title="Save the settings and restart the module (the audio stops for a few seconds)">Restart module</button>
+        <button class="btn" id="restart" disabled title="Restart the module (the audio stops for a few seconds)">Restart module</button>
       </div>
     </section>
 
@@ -49,7 +51,7 @@ const markup = `<div id="app">
           <svg id="curve" viewBox="0 0 220 150" role="img" aria-label="CC value against knob position"></svg>
           <div class="readout" id="curveText"></div>
         </div>
-        <p class="info">How a knob's position turns into the MIDI CC value (0 to 127) the module sends to your computer. The sound of the module does not change.</p>
+        <p class="info">How a knob's position turns into the MIDI CC value (0 to 127) the module sends to your computer. Inverse log is the default, so a DAW fader mapped to a knob follows the same travel as the mix. The sound of the module does not change.</p>
       </section>
     </div>
 
@@ -74,7 +76,9 @@ const markup = `<div id="app">
   <div id="gate"><div class="gatebox">
     <div class="brand">MULTI-MIX <small>mixer settings</small></div>
     <span class="badge" id="gateLink"><span class="dot"></span><span id="gateLinkText">Not connected</span></span>
+    <p class="noserial" hidden><b>This browser has no Web Serial</b>, so it cannot talk to the module. Use Chrome or Edge (or another Chromium browser).</p>
     <div id="gateNote">Plug the module's USB-C port into this device and press Connect.</div>
+    <p class="hint">The browser lists the module under the USB name your computer has cached for it (it can be an old one, such as “pid.codes Test PID”), not necessarily the name set on this page.</p>
     <button class="btn primary" id="gateConnect">Connect</button>
     <button class="btn" id="gateDemo" hidden>Demo</button>
   </div></div>
@@ -86,17 +90,20 @@ const markup = `<div id="app">
     <button class="btn primary" id="connect">Connect</button>
     <button class="btn" id="demo" hidden title="Try the page without the module: every control works, nothing is sent">Demo</button>
     <span class="badge" id="link"><span class="dot"></span><span id="linkText">Not connected</span></span>
-    <span class="badge warn hidden" id="unsaved" title="The module runs these settings now, but they are not stored: press Save to module"><span class="dot"></span>Unsaved changes</span>
+    <span class="badge hidden" id="saveState" role="status"><span class="dot"></span><span id="saveText"></span></span>
+    <button class="btn" id="saveRetry" hidden title="Ask the module to store the settings again">Try saving again</button>
   </div>
+  <p class="noserial" hidden><b>This browser has no Web Serial</b>, so it cannot talk to the module. Use Chrome or Edge (or another Chromium browser).</p>
   <div id="note">Plug the module's USB-C port into this computer and press Connect. It needs firmware 0.4.0 or newer.</div>
+  <p class="hint">The browser lists the module under the USB name your computer has cached for it (it can be an old one, such as “pid.codes Test PID”), not necessarily the name set on this page.</p>
   <div class="sgroup">
     <h4>Module</h4>
     <div class="status"><span>Firmware</span><b id="fw">–</b><span>Port</span><b id="port">–</b></div>
   </div>
   <div class="sgroup">
     <h4>Settings</h4>
-    <button class="btn primary" id="save" disabled title="Store the settings in the module, so they stay after power-off">Save to module</button>
-    <button class="btn" id="reset" disabled title="Back to the default settings (not saved until you press Save to module)">Reset to defaults</button>
+    <p class="info">Every change is saved in the module as you make it.</p>
+    <button class="btn" id="reset" disabled title="Back to the default settings, saved in the module at once">Reset to defaults</button>
   </div>
   <div id="log"></div>
 </aside>
