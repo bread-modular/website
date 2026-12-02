@@ -1,7 +1,7 @@
 // Firmwares for the digital Eurorack modules that have a settings page.
 // Most pages are single file web apps from the hardware repo, built into
-// app/firmwares/apps/<id> by scripts/sync-firmware-apps.mjs; the Audio Lab is
-// written here (app/firmwares/apps/audio-lab).
+// app/firmwares/apps/<id> by scripts/sync-firmware-apps.mjs; the Audio Lab and
+// the Multi-Mix settings are written here (app/firmwares/apps/audio-lab, multi-mix).
 
 export interface Firmware {
   id: string;
@@ -50,6 +50,23 @@ export const FIRMWARES: Firmware[] = [
       'Spectrum analyzer in dBV with averaging, peak hold, the strongest tone and its THD.',
       'DC voltmeter for both inputs, for checking CVs and offsets.',
       'Demo mode patches the outputs into the inputs inside the page, so it works without the module.',
+    ],
+  },
+  {
+    id: 'multi-mix',
+    module: 'Multi-Mix',
+    name: 'Settings',
+    title: 'Multi-Mix',
+    link: 'serial',
+    tagline: 'Mixer and USB audio interface',
+    description: 'A four channel mixer with two returns: SEND A and SEND B from every channel, and a MAIN out. It is a USB audio interface too, 6 in and 4 out, and its 15 knobs are USB-MIDI CCs. Set it up from your browser over USB.',
+    features: [
+      'Device name: the name your computer shows for its audio, MIDI and serial ports.',
+      'Pot law: linear, or log like an audio taper pot, for the mix inside the module.',
+      'Knob CC law: linear, log or inverse log, with a curve of the CC value over the knob.',
+      'Returns: RETURN A and RETURN B mix their jack, the computer\'s RTN channel over USB, or both.',
+      'Every knob is a USB-MIDI CC: VOL, SEND A and SEND B of each channel, the returns and MAIN.',
+      'Settings are heard at once. Save them to the module, or go back to the defaults.',
     ],
   },
 ];
