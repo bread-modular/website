@@ -63,6 +63,16 @@ button, input, select { font: inherit; color: inherit; }
 .badge.warn { color: var(--warning); }
 .badge.warn .dot { background: var(--warning); }
 .badge.hidden { display: none; }
+/* the save state: Saving… / Saved / Not saved */
+.badge.busy .dot { background: var(--accent-dim); }
+.badge.error { color: #f08a8a; }
+.badge.error .dot { background: var(--critical); }
+#saveRetry[hidden] { display: none; }
+/* before connecting: the port list's names, and browsers without Web Serial */
+.hint { margin: 0; font-size: 11px; color: var(--text-muted); line-height: 1.45; }
+.ms-body.linked #side .hint { display: none; }
+.noserial { margin: 0; font-size: 12px; color: var(--text-primary); line-height: 1.45; border-left: 2px solid var(--critical); padding-left: 8px; }
+.noserial[hidden] { display: none; }
 #note { font-size: 12px; color: var(--text-secondary); line-height: 1.45; border-left: 2px solid var(--line); padding-left: 8px; }
 #note.error { color: var(--text-primary); border-left-color: var(--critical); }
 #log { flex: 1 1 auto; min-height: 40px; overflow: auto; color: var(--text-muted); font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; border-top: 1px solid var(--line); padding-top: 6px; }
@@ -133,6 +143,9 @@ svg text { font-family: inherit; }
 .notice[hidden] { display: none; }
 .notice strong { font-size: 14px; }
 .notice span { color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
+.notice .row { margin-top: 6px; }
+/* ...replaces the settings: nothing to change, nothing to save */
+.ms-body.nocfg .wrap > .card, .ms-body.nocfg .grid { display: none; }
 
 /* ---- phones and small tablets (.ms-body.mobile, from MOBILE_MQ): the settings under a thin
    status bar, the side panel a drawer behind the menu button, like the 32bit Master */
@@ -149,6 +162,11 @@ svg text { font-family: inherit; }
 .bbtn { height: 28px; padding: 0 9px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface-2); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; white-space: nowrap; }
 .bbtn.warn { border-color: var(--warning); color: var(--warning); }
 .bbtn[hidden] { display: none; }
+.bfw { font-size: 11px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bstate { font-size: 11px; color: var(--text-secondary); white-space: nowrap; margin-right: 2px; }
+.bstate.hidden { display: none; }
+.bstate.on { color: var(--text-muted); }
+.bstate.error { color: #f08a8a; font-weight: 600; }
 #menu { width: 38px; }
 .ms-body.mobile:not(.live) #gate {
   display: flex; position: absolute; inset: 36px 0 0 0; z-index: 5; align-items: center; justify-content: center; padding: 20px;
