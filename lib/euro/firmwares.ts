@@ -28,7 +28,7 @@ export const FIRMWARES: Firmware[] = [
     features: [
       'Kick strip: trim, filter and a look-ahead limiter, in the order you choose.',
       'Mix strip: trim, filter and multiband dynamics that duck the mix under the kick (or under itself).',
-      'Parallel bus: sends from the kick and the mix into a heavy compressor, returned under the main.',
+      'Parallel bus: sends from the kick and the mix into a downward expander, which keeps the noise between the notes down, and a heavy compressor, returned under the main.',
       'Master strip: glue compressor, filter and a limiter that never passes its ceiling.',
       'Panel: attach any setting to CV 1, CV 2 or the MODE button, and choose what the LED shows.',
       'Settings are heard at once. Save them to the module, or export and import them as a text file.',

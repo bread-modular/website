@@ -831,7 +831,7 @@ $('gateDemo').onclick = () => $('demo').onclick();
 $('menu').onclick = () => openLayer('side-open');
 $('sideClose').onclick = $('scrim').onclick = () => closeLayer('side-open');
 
-const noSerialText = () => 'This browser has no Web Serial, so it cannot talk to the module. Use Chrome or Edge'
+const noSerialText = () => 'This browser has no Web Serial, so it cannot talk to the module. Use Chrome, Edge or Firefox'
   + (isMobile() ? ' on a computer, or try the Demo.' : ' (or another Chromium browser), or try the Demo.');
 $('connect').onclick = async () => {
   stopReconnect();
