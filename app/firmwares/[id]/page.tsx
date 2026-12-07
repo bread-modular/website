@@ -56,7 +56,7 @@ export default async function FirmwarePage({ params }: { params: Promise<{ id: s
           ) : (
             <>
               Plug the module&apos;s USB-C port into your computer and press <strong>Connect</strong>. It needs a browser
-              with Web Serial, such as Chrome or Edge. No module? Press <strong>Demo</strong>.
+              with Web Serial, such as Chrome, Edge or Firefox. No module? Press <strong>Demo</strong>.
             </>
           )}
         </FirmwareApp>

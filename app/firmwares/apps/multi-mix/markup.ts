@@ -76,7 +76,7 @@ const markup = `<div id="app">
   <div id="gate"><div class="gatebox">
     <div class="brand">MULTI-MIX <small>mixer settings</small></div>
     <span class="badge" id="gateLink"><span class="dot"></span><span id="gateLinkText">Not connected</span></span>
-    <p class="noserial" hidden><b>This browser has no Web Serial</b>, so it cannot talk to the module. Use Chrome or Edge (or another Chromium browser).</p>
+    <p class="noserial" hidden><b>This browser has no Web Serial</b>, so it cannot talk to the module. Use Chrome, Edge or Firefox (or another Chromium browser).</p>
     <div id="gateNote">Plug the module's USB-C port into this device and press Connect.</div>
     <p class="hint">The browser lists the module under the USB name your computer has cached for it (it can be an old one, such as “pid.codes Test PID”), not necessarily the name set on this page.</p>
     <button class="btn primary" id="gateConnect">Connect</button>
@@ -93,7 +93,7 @@ const markup = `<div id="app">
     <span class="badge hidden" id="saveState" role="status"><span class="dot"></span><span id="saveText"></span></span>
     <button class="btn" id="saveRetry" hidden title="Ask the module to store the settings again">Try saving again</button>
   </div>
-  <p class="noserial" hidden><b>This browser has no Web Serial</b>, so it cannot talk to the module. Use Chrome or Edge (or another Chromium browser).</p>
+  <p class="noserial" hidden><b>This browser has no Web Serial</b>, so it cannot talk to the module. Use Chrome, Edge or Firefox (or another Chromium browser).</p>
   <div id="note">Plug the module's USB-C port into this computer and press Connect. It needs firmware 0.4.0 or newer.</div>
   <p class="hint">The browser lists the module under the USB name your computer has cached for it (it can be an old one, such as “pid.codes Test PID”), not necessarily the name set on this page.</p>
   <div class="sgroup">
