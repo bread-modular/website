@@ -1,4 +1,4 @@
-// The 3D viewer of MCC: its blank panel and callouts against the hardware data.
+// The 3D viewer of MCC: its printed panel and callouts against the hardware data.
 //   node --test tests/viewer.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,10 +6,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { VIEWER_MODULES } from '../app/modules/viewer/modules.ts';
+import { PANEL_ART } from '../lib/euro/panel-art.ts';
 
 const file = path => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const mcc = VIEWER_MODULES.mcc;
-const { width, holes } = JSON.parse(readFileSync(file('lib/euro/panels.json'), 'utf8')).mcc;
+const { width, holes, labels } = JSON.parse(readFileSync(file('lib/euro/panels.json'), 'utf8')).mcc;
 
 function readGlb(path) {
   const data = readFileSync(path);
@@ -38,22 +39,32 @@ test('every layer, picture and panel of the viewer exists', () => {
     const names = readGlb(file(`public${viewer.model}`)).json.nodes.map(node => node.name);
     for (const layer of Object.keys(viewer.layers)) assert.ok(names.includes(layer), `${viewer.name}: ${layer}`);
     for (const { layer } of viewer.callouts ?? []) assert.ok(viewer.layers[layer], `${viewer.name}: ${layer}`);
-    for (const poster of [viewer.poster, viewer.explodedPoster, viewer.blank?.poster, viewer.blank?.explodedPoster]) {
-      assert.ok(!poster || existsSync(file(`public${poster}`)), poster);
+    for (const poster of [viewer.poster, viewer.explodedPoster]) {
+      assert.ok(existsSync(file(`public${poster}`)), poster);
     }
   }
 });
 
-test('the blank panel is the 2 mm print, seated like the labelled one, with every hole', async () => {
+test('the only panel is the 2 mm print, with every hole and nothing on it', async () => {
   const glb = readGlb(file('public/module-viewer/mcc.glb'));
-  const blank = await points(glb, 'blank');
+  assert.deepEqual(glb.json.nodes.map(node => node.name).filter(Boolean).sort(), ['carrier', 'knobs', 'nuts', 'panel']);
+  assert.deepEqual(Object.keys(mcc.layers).sort(), ['carrier', 'knobs', 'nuts', 'panel']);
+  const blank = await points(glb, 'panel');
   const range = (list, k) => [Math.min(...list.map(p => p[k])), Math.max(...list.map(p => p[k]))];
   const near = (actual, expected) => actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) < 0.01, `${actual} is not ${expected}`));
   near(range(blank, 0), [0, width]);
   near(range(blank, 1), [-128.5, 0]);
   near(range(blank, 2), [-1.6, 0.4]);
-  near(range(await points(glb, 'panel'), 2), [-1.6, 0]);
-  near([mcc.blank.lift.nuts], [0.4]);
+  near([range(await points(glb, 'nuts'), 2)[0]], [0.4]);   // on its front
+
+  // Matt black all over: no picture on it, one dark colour
+  const { primitives } = glb.json.meshes[glb.json.nodes.find(n => n.name === 'panel').mesh];
+  assert.equal(primitives.length, 1);
+  const material = glb.json.materials[primitives[0].material];
+  const { baseColorTexture, metallicFactor, roughnessFactor } = material.pbrMetallicRoughness;
+  assert.equal(baseColorTexture, undefined);
+  assert.equal(metallicFactor, 0);
+  assert.ok(roughnessFactor > 0.7);
 
   const radius = { screw: 1.6, jack: 3.1, pot: 3.6, led: 1.6, button: 2.1 };
   const inner = blank.filter(([x, y]) => x > 0.01 && x < width - 0.01 && y < -0.01 && y > -128.49);
@@ -84,4 +95,9 @@ test('the banks send the CCs of the stock firmware', () => {
     ['C', 85, 86, 87, 88],
   ]);
   assert.deepEqual(mcc.banks.map(({ led }) => led.slice(0, 2)), holes.filter(h => h.kind === 'led').map(h => [h.x, h.y]));
+});
+
+test('the case configurator draws MCC without lettering or lines', () => {
+  assert.deepEqual(labels, []);
+  assert.equal(PANEL_ART.mcc, undefined);
 });

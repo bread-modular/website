@@ -25,14 +25,13 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
   const viewRef = useRef(START);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [view, setView] = useState(START);
-  const [options, setOptions] = useState({ blank: Boolean(viewerModule.blank), callouts: true, bank: 0, bankPressed: false });
+  const [options, setOptions] = useState({ callouts: true, bank: 0, bankPressed: false });
   const optionsRef = useRef(options);
   const [touched, setTouched] = useState(false);
 
   const change = useCallback((next: Partial<typeof options>) => {
     const all = optionsRef.current = { ...optionsRef.current, ...next };
     setOptions(all);
-    sceneRef.current?.setBlank(all.blank);
     sceneRef.current?.setCallouts(all.callouts);
     sceneRef.current?.setBank(all.bank);
   }, []);
@@ -56,7 +55,6 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
           labels: labelRefs.current,
           callouts: calloutRefs.current,
           calloutRoot: calloutRootRef.current,
-          blank: optionsRef.current.blank,
           calloutsOn: optionsRef.current.callouts,
           bank: optionsRef.current.bank,
           onBank: nextBank,
@@ -78,7 +76,6 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
         sceneRef.current = scene;
         // Chosen while it was loading
         if (viewRef.current !== START) scene.setView(viewRef.current);
-        scene.setBlank(optionsRef.current.blank);
         scene.setCallouts(optionsRef.current.callouts);
         scene.setBank(optionsRef.current.bank);
         setStatus('ready');
@@ -116,16 +113,15 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
   const failed = status === 'failed';
   const { banks } = viewerModule;
   const bank = banks?.[options.bank];
-  const shown = options.blank && viewerModule.blank ? viewerModule.blank : viewerModule;   // the panel that is on
   return (
     <section className={`${styles.viewer} ${viewerModule.callouts ? styles.tall : ''}`} aria-label={`${viewerModule.name} in 3D`}>
-      {!ready && [shown.poster, shown.explodedPoster].map((src, i) => (
+      {!ready && [viewerModule.poster, viewerModule.explodedPoster].map((src, i) => (
         // The second picture is needed only without WebGL
         (i === 0 || failed) && (
           <Image
             key={src}
             src={src}
-            alt={i ? shown.inside : shown.description}
+            alt={i ? viewerModule.inside : viewerModule.description}
             fill
             sizes="(max-width: 900px) 100vw, 640px"
             preload={i === 0}
@@ -139,7 +135,7 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
         className={`${styles.canvas} ${ready ? styles.ready : ''}`}
         role="application"
         aria-roledescription="3D model"
-        aria-label={`${view.exploded ? shown.inside : shown.description}. Arrow keys turn it, plus and minus zoom, Home resets.`}
+        aria-label={`${view.exploded ? viewerModule.inside : viewerModule.description}. Arrow keys turn it, plus and minus zoom, Home resets.`}
         tabIndex={ready ? 0 : -1}
         aria-hidden={!ready}
         onKeyDown={onKeyDown}
@@ -182,20 +178,14 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
         </p>
       )}
 
-      {viewerModule.blank && (
+      {ready && viewerModule.callouts && (
         <div className={styles.topBar}>
-          <div className={styles.modes} role="group" aria-label="Front panel">
-            <button type="button" aria-pressed={options.blank} onClick={() => change({ blank: true })}>Blank<span className={styles.panelWord}> panel</span></button>
-            <button type="button" aria-pressed={!options.blank} onClick={() => change({ blank: false })}>Labelled</button>
+          <div className={styles.tools}>
+            <button type="button" className={styles.calloutToggle} aria-pressed={options.callouts} onClick={() => change({ callouts: !options.callouts })}>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h11M10 5.5l4.5 4.5-4.5 4.5" /></svg>
+              Callouts
+            </button>
           </div>
-          {ready && viewerModule.callouts && (
-            <div className={styles.tools}>
-              <button type="button" className={styles.calloutToggle} aria-pressed={options.callouts} onClick={() => change({ callouts: !options.callouts })}>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h11M10 5.5l4.5 4.5-4.5 4.5" /></svg>
-                Callouts
-              </button>
-            </div>
-          )}
         </div>
       )}
 

@@ -19,7 +19,6 @@ export interface ModuleScene {
   setView(view: ViewerView): void;   // moves the camera to its place for that view
   rotate(azimuth: number, polar: number): void;
   zoom(factor: number): void;
-  setBlank(blank: boolean): void;    // which of the two panels is on
   setCallouts(on: boolean): void;
   setBank(bank: number): void;       // lights its LED
   dispose(): void;
@@ -30,7 +29,6 @@ interface Options {
   labels: (HTMLElement | null)[];   // one per module.labels, placed over the canvas
   callouts: (HTMLElement | null)[]; // the same for module.callouts
   calloutRoot: HTMLElement | null;  // around them, gets data-compact where there is little room
-  blank: boolean;
   calloutsOn: boolean;
   bank: number;
   onBank(): void;                   // the visitor pressed the arrow at the bank button
@@ -43,7 +41,7 @@ const MOVE_TIME = 1.15;     // seconds from one view to the next
 const INTRO_TIME = 1.7;
 const INTRO_TURN = 0.6;
 const BAR = 68;             // px at the bottom that the controls cover
-const TOP_BAR = 52;         // px at the top that the choice of the panel covers
+const TOP_BAR = 52;         // px at the top that the callouts switch covers
 const LABEL = { width: 132, height: 46 };   // px one label takes
 const MARGIN = 22;          // px kept free on the other sides
 const FADE_TIME = 0.35;     // seconds for the callouts to come and go
@@ -186,17 +184,13 @@ export async function createModuleScene(container: HTMLElement, module: ViewerMo
   let camMove: { t: number; time: number; from: typeof pose & { target: THREE.Vector3 } } | null = null;
   let spreadMove: { t: number; from: number } | null = null;
   let touched = false;
-  let blank = options.blank;
   let calloutsOn = options.calloutsOn;
   let calloutFade = 0;
   const spherical = new THREE.Spherical();
   const offset = new THREE.Vector3();
 
   function applySpread() {
-    for (const layer of layers) {
-      layer.object.position.copy(layer.offset).multiplyScalar(ease(spread));
-      if (blank) layer.object.position.z += module.blank?.lift[layer.name] ?? 0;
-    }
+    for (const layer of layers) layer.object.position.copy(layer.offset).multiplyScalar(ease(spread));
     shiftPicture();
     renderer.shadowMap.needsUpdate = true;
   }
@@ -204,20 +198,14 @@ export async function createModuleScene(container: HTMLElement, module: ViewerMo
   // Small screens have no room for the labels
   const labelRoom = () => (container.clientWidth < 520 ? 0 : module.labelRoom);
 
-  // Nor for the picture between the controls at the top
-  const topRoom = () => (module.blank && container.clientWidth < 520 ? 34 : 0);
+  // Nor for the picture beside the switch at the top
+  const topRoom = () => (module.callouts && container.clientWidth < 520 ? 34 : 0);
 
   // The controls cover the lower edge and the labels need room at the top: move
   // the middle of the picture between them
   function shiftPicture() {
     const width = container.clientWidth || 1, height = container.clientHeight || 1;
     camera.setViewOffset(width, height, 0, (BAR - MARGIN - topRoom() - ease(spread) * labelRoom()) / 2, width, height);
-  }
-
-  function applyBlank() {
-    if (!module.blank) return;
-    layerOf(module.blank.layer).object.visible = blank;
-    layerOf(module.blank.replaces).object.visible = !blank;
   }
 
   function applyBank(bank: number) {
@@ -310,9 +298,8 @@ export async function createModuleScene(container: HTMLElement, module: ViewerMo
       const element = options.labels[i];
       const layer = layers[Object.keys(module.layers).indexOf(label.layer)];
       if (!element || !layer) return;
-      const on = shown && layer.object.visible;
-      element.style.opacity = String(on ? shown : 0);
-      if (!on) return;
+      element.style.opacity = String(shown);
+      if (!shown) return;
       anchor.set((layer.box.min.x + layer.box.max.x) / 2, layer.box.max.y, (layer.box.min.z + layer.box.max.z) / 2).add(layer.object.position);
       if (label.x !== undefined) anchor.x = label.x + root.position.x;
       if (label.z !== undefined) anchor.z = label.z + layer.object.position.z;
@@ -333,8 +320,8 @@ export async function createModuleScene(container: HTMLElement, module: ViewerMo
   const sight = new THREE.Ray();
   const slab = new THREE.Box3();
   function covered(point: THREE.Vector3, layer: string) {
-    if (!module.blank || layer !== 'carrier' || spread < 0.05) return false;
-    const { box, object } = layerOf(blank ? module.blank.layer : module.blank.replaces);
+    if (layer !== 'carrier' || spread < 0.05) return false;
+    const { box, object } = layerOf('panel');
     slab.copy(box).translate(object.position);
     sight.set(point, offset.copy(camera.position).sub(point).normalize());
     return sight.intersectsBox(slab);
@@ -344,7 +331,7 @@ export async function createModuleScene(container: HTMLElement, module: ViewerMo
     if (!callouts) return;
     camera.updateMatrixWorld();
     root.updateMatrixWorld();
-    callouts.place({ camera, width: container.clientWidth, height: container.clientHeight, top: module.blank ? TOP_BAR : 0, bottom: BAR - 4, opacity: calloutFade, covered });
+    callouts.place({ camera, width: container.clientWidth, height: container.clientHeight, top: TOP_BAR, bottom: BAR - 4, opacity: calloutFade, covered });
   }
 
   // ---- Drawing ----
@@ -430,7 +417,6 @@ export async function createModuleScene(container: HTMLElement, module: ViewerMo
   }
 
   resize();
-  applyBlank();
   applyBank(options.bank);
   frameView();
   applySpread();
@@ -480,13 +466,6 @@ export async function createModuleScene(container: HTMLElement, module: ViewerMo
       offset.copy(camera.position).sub(controls.target);
       offset.setLength(THREE.MathUtils.clamp(offset.length() * factor, controls.minDistance, controls.maxDistance));
       camera.position.copy(controls.target).add(offset);
-      invalidate();
-    },
-    setBlank(next) {
-      if (blank === next) return;
-      blank = next;
-      applyBlank();
-      applySpread();
       invalidate();
     },
     setCallouts(on) {

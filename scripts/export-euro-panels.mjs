@@ -47,6 +47,9 @@ const EXTRA_SCREWS = { 'power': [[6.4, 22], [6.4, 106.5]], '4mix': [[25.33, 114]
 // Labels on the boards that are not for the website
 const SKIP_LABELS = /MODULAR$|^V\d+$/;
 
+// These come with a blank 3D-printed panel: only the holes of the board count
+const BLANK = new Set(['mcc']);
+
 const HP = 5.08;
 const PANEL_H = 128.5;
 
@@ -114,7 +117,7 @@ function exportPanel(id, [folder, board]) {
     hole.id = `${letter}${counts[letter]}`;
   }
 
-  const labels = all(tree, 'gr_text')
+  const labels = BLANK.has(id) ? [] : all(tree, 'gr_text')
     .filter(text => one(text, 'layer')[1] === 'F.SilkS' && !SKIP_LABELS.test(text[1]))
     .map(text => {
       const at = one(text, 'at');

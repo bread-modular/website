@@ -258,17 +258,6 @@ button.callout:focus-visible {
   pointer-events: none;
 }
 
-/* Beside the choice of the panel, where the callouts switch comes */
-.tall .note {
-  top: 12px;
-  left: 50%;
-  right: 22px;
-  min-height: 50px;
-  justify-content: flex-end;
-  text-align: right;
-  white-space: normal;
-}
-
 .spinner {
   flex: none;
   width: 12px;
@@ -287,6 +276,10 @@ button.callout:focus-visible {
 
 .topBar {
   top: 12px;
+}
+
+.topBar .tools {
+  margin-left: auto;
 }
 
 .bar {
@@ -441,7 +434,6 @@ button.callout:focus-visible {
 @media (max-width: 620px) {
   .hint,
   .wide,
-  .panelWord,
   .modes svg {
     display: none !important;
   }

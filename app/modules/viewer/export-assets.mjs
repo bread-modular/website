@@ -79,8 +79,7 @@ const PRODUCTS = {
   },
   'mcc': {
     folder: 'mcc',
-    boards: [
-      { layer: 'panel', file: 'panels/front-pcb/mcc-panel', px: 24, mask: 'black', copper: 'silver', place: facing(100, 50, -PCB_T) },
+    boards: [   // its panel is a print, see mccExtras
       { layer: 'carrier', file: 'hardware/mcc', px: 24, mask: 'green', copper: 'silver', place: facing(100, 50, -11.6 - PCB_T) },
     ],
     extras: mccExtras,
@@ -131,7 +130,7 @@ const newLayer = () => ({ metal: new Bucket(), plastic: new Bucket() });
 const PLASTIC = { black: [0.012, 0.012, 0.013], white: [0.58, 0.565, 0.52], steelBlack: [0.02, 0.02, 0.023] };
 const STEEL = [0.62, 0.63, 0.65];
 const LED_RED = [0.42, 0.012, 0.01];
-const PRINT_GREY = [0.36, 0.363, 0.35];   // only for the picture: the colour of the print is open
+const PRINT_BLACK = [0.012, 0.012, 0.013];
 
 // The STEP colours come without a finish: tell metal and plastic apart
 function classify([r, g, b]) {
@@ -265,9 +264,9 @@ function usbPowerExtras(layers, folder) {
 
 const readGeometry = folder => JSON.parse(readFileSync(join(folder, 'docs/geometry.json'), 'utf8'));
 
-function addNuts(layer, jacks) {
+function addNuts(layer, jacks, z = 0) {
   for (const { XY: [x, y] } of jacks) {
-    addLathe(layer.metal, [[3.05, 0], [3.95, 0], [3.95, 0], [4, 0.25], [4, 1.7], [3.75, 2], [3.75, 2], [3.05, 2], [3.05, 2], [3.05, 0]], STEEL, at(x, y, 0), 36);
+    addLathe(layer.metal, [[3.05, 0], [3.95, 0], [3.95, 0], [4, 0.25], [4, 1.7], [3.75, 2], [3.75, 2], [3.05, 2], [3.05, 2], [3.05, 0]], STEEL, at(x, y, z), 36);
   }
 }
 
@@ -310,7 +309,13 @@ function multiMixExtras(layers, folder) {
 function mccExtras(layers, folder) {
   const { pots, jacks, leds, button, stack_Z_mm: stack } = readGeometry(folder);
   const { carrier } = layers;
-  addNuts(layers.nuts = newLayer(), jacks);
+
+  // The panel is the 3D print, blank and 2 mm thick. It sits on the jacks like a
+  // board would, so its front stands 0.4 mm further out. The file lies on its
+  // back, y up from the lower left corner
+  layers.panel = { print: new Bucket() };
+  layers.panel.print.add(...readStl(join(folder, 'panels/front-cad/mcc-front-panel.stl'), 0.01), PRINT_BLACK, new THREE.Matrix4().makeTranslation(0, -128.5, -PCB_T));
+  addNuts(layers.nuts = newLayer(), jacks, 2 - PCB_T);
   const knobs = layers.knobs = newLayer();
   const slim = readKnob('slim');
   pots.forEach(({ shaft_XY }, i) => addKnob(knobs, slim, KNOBS.slim, shaft_XY, i, false));
@@ -320,12 +325,6 @@ function mccExtras(layers, folder) {
   const [x, y] = button.XY;
   carrier.plastic.add(...cap('button-plunger'), PLASTIC.white, new THREE.Matrix4().makeTranslation(x, -y, 4.5 - 11.6));
   knobs.plastic.add(...cap('button-head-wide'), PLASTIC.white, new THREE.Matrix4().makeRotationX(Math.PI).setPosition(x, -y, 4.4));
-
-  // The other panel: the printed one, blank and 2 mm thick, in the same place on
-  // the jacks, so its front stands 0.4 mm further out. Its file lies on its back,
-  // y up from the lower left corner
-  layers.blank = { print: new Bucket() };
-  layers.blank.print.add(...readStl(join(folder, 'panels/front-cad/mcc-front-panel.stl'), 0.01), PRINT_GREY, new THREE.Matrix4().makeTranslation(0, -128.5, -PCB_T));
 
   // The LEDs stand off the board, their domes flush with the panel, which leaves
   // the legs of the model too short: give them their full length
@@ -453,7 +452,7 @@ for (const [slug, product] of Object.entries(PRODUCTS)) {
     }
   }
   product.extras(layers, folder);
-  if (layers.blank) finishes.print = out.createMaterial('print').setMetallicFactor(0).setRoughnessFactor(0.82);
+  if (layers.panel?.print) finishes.print = out.createMaterial('print').setMetallicFactor(0).setRoughnessFactor(0.82);
 
   let triangles = 0;
   for (const [name, layer] of Object.entries(layers)) {
