@@ -200,14 +200,14 @@ export const PRODUCTS: Product[] = [
         bytes: 148365, sha256: '03a9ea4a342503734c67afeb8d1a732714ce641d04040bee838232e7da92941b',
       },
       {
-        file: 'mcc-panel-cad.zip', name: 'Panel CAD',
-        description: 'Everything to print or change it: FreeCAD, STEP and STL.',
+        file: 'mcc-panel-cad.zip', name: 'Blank panel CAD',
+        description: 'Everything to print or change the unlabelled panel: FreeCAD, STEP and STL.',
         bytes: 93768, sha256: '4042eab8b3e98974cb972f87d140f610cc2ec6428c9ab6fb089cbb5cfcd681d3',
       },
     ],
     parts: [
       {
-        name: 'Front panel',
+        name: 'Blank front panel',
         files: [
           { file: 'mcc-front-panel.stl', bytes: 407084, sha256: '88a6bab1db2d60d5059e1be03f1b892457aef5f2a0cc5dcf08de75132cc852a8' },
           { file: 'mcc-front-panel.step', bytes: 30216, sha256: '18def153b7c72643b79764ef946280e9ee27ce3bf8a2a466841ea42427208637' },

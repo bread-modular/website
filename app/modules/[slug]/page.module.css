@@ -181,6 +181,65 @@
   border: 1px solid var(--line);
 }
 
+/* The blank panel that comes with MCC */
+
+.blankPanel {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.blankPanel img {
+  flex-shrink: 0;
+  width: auto;
+  height: 176px;
+  filter: drop-shadow(3px 5px 5px rgba(0, 0, 0, 0.2));
+}
+
+.blankPanel h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.blankPanel p {
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.blankPanel .blankFiles {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  font-size: 0.875rem;
+}
+
+.blankFiles a {
+  padding: 8px 0;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-faint);
+  text-underline-offset: 4px;
+}
+
+.blankFiles a:hover {
+  text-decoration-color: var(--ink);
+}
+
+.blankFiles a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
 /* Highlights and specs */
 
 .highlights {
