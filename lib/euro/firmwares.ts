@@ -59,7 +59,7 @@ export const FIRMWARES: Firmware[] = [
     title: 'Multi-Mix',
     link: 'serial',
     tagline: 'Mixer and USB audio interface',
-    description: 'A four channel mixer with two returns: SEND A and SEND B from every channel, and a MAIN out. It is a USB audio interface too, 6 in and 4 out, and 14 of its 15 knobs send USB-MIDI CCs. Set it up from your browser over USB.',
+    description: 'A four channel mixer with two effects sends and returns, and a MAIN out. It is a 6×4 USB audio interface too, and 14 of its 15 knobs send USB-MIDI CCs. Set it up from your browser over USB.',
     features: [
       'Device name: the name your computer shows for its audio, MIDI and serial ports.',
       'Pot law: linear (the default), or log like an audio taper pot, for the mix inside the module.',

@@ -80,7 +80,7 @@ function BlankPanel({ product }: { product: Product }) {
   return (
     <section className={styles.blankPanel} aria-labelledby="blank-panel">
       <Image
-        src="/module-viewer/posters/mcc-blank-panel.webp"
+        src="/module-viewer/posters/mcc-blank-panel-v2.webp"
         alt="Render of the MCC front panel: a plain black plate with all the holes and nothing printed on it"
         width={154}
         height={720}
