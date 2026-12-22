@@ -48,7 +48,7 @@ export default function DawPatch() {
         <ul className={styles.tips}>
           <li><strong>MIDI learn</strong> MCC sends all four values again every second. Keep turning the knob you want while your DAW learns, or type in its CC number.</li>
           <li><strong>What it controls</strong> Your DAW, not the mixer in Multi Mix. The Multi Mix knobs use other CCs, on a MIDI port of their own.</li>
-          <li><strong>More knobs</strong> Patch a second MCC into the MIDI IN of the first, and set it to another bank.</li>
+          <li><strong>More knobs</strong> <a href="#chain">Chain up to three MCCs</a>, each on a different bank, for 12 knobs.</li>
         </ul>
       </div>
       <Link href="/modules/multi-mix" className={styles.more}>See Multi Mix <span aria-hidden="true">→</span></Link>
