@@ -16,3 +16,6 @@ same goes for the two buttons on the back of the Multi Mix mixer board.
 
 MCC: the pots are the simplified RV09 model of the hardware repository, not the
 maker's, and the processor has the KiCad UQFN-20 body of the same 3 x 3 mm size.
+
+`posters/mcc-blank-panel.webp` is a render of `downloads/mcc/mcc-front-panel.stl`.
+Its grey is only for the picture.

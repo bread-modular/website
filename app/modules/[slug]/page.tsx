@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import EuroLayout from '@/app/components/euro/EuroLayout';
@@ -72,6 +73,34 @@ function jsonLd(product: Product, { price, checkout }: Buying) {
   };
 }
 
+// Comes with MCC. The picture is a render of the STL it links to.
+function BlankPanel({ product }: { product: Product }) {
+  const files = product.parts.find(part => part.name === 'Blank front panel')!.files;
+  return (
+    <section className={styles.blankPanel} aria-labelledby="blank-panel">
+      <Image
+        src="/module-viewer/posters/mcc-blank-panel.webp"
+        alt="Render of the blank MCC front panel: a plain plate with all the holes and no lettering"
+        width={154}
+        height={720}
+        sizes="60px"
+      />
+      <div>
+        <h2 id="blank-panel">Blank panel included</h2>
+        <p>MCC ships with a blank 3D-printed front panel, so you can write what each knob controls.</p>
+        <p className={styles.blankFiles}>
+          <span>Print another:</span>
+          {files.map(({ file, bytes }) => (
+            <a key={file} href={downloadUrl(product, file)} download aria-label={`Blank front panel, ${fileType(file)}, ${formatBytes(bytes)}`}>
+              {fileType(file)}
+            </a>
+          ))}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 export default async function ModulePage({ params }: Props) {
   const product = getProduct((await params).slug);
   if (!product) notFound();
@@ -95,6 +124,8 @@ export default async function ModulePage({ params }: Props) {
 
           <div className={styles.panel}>
             <BuyBox name={product.name} buying={buying} />
+
+            {product.slug === 'mcc' && <BlankPanel product={product} />}
 
             <ul className={styles.highlights}>
               {product.highlights.map(({ title, text }) => <li key={title}><strong>{title}</strong> <span>{text}</span></li>)}
