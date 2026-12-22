@@ -8,6 +8,7 @@ import { ORDER_EMAIL, getBuying, orderMailto, parseCheckoutUrl, parsePrice, stor
 import { PRODUCTS, downloadUrl } from '../lib/euro/products.ts';
 import { FIRMWARES } from '../lib/euro/firmwares.ts';
 import { SCENES } from '../app/modules/[slug]/scenes.ts';
+import { VIEWS } from '../app/modules/[slug]/SignalFlowGeometry.ts';
 import { MIX, startDemo } from '../app/modules/[slug]/SignalFlowAudio.ts';
 import settingsPage from '../app/firmwares/apps/multi-mix/markup.ts';
 import nextConfig from '../next.config.ts';
@@ -126,6 +127,18 @@ test('USB Sends says to set both returns to USB, as the settings page names it',
     const setting = settingsPage.split(`>Return ${name} source</span>`)[1]?.split('</div>')[0] ?? '';
     assert.deepEqual([...setting.matchAll(/<button [^>]*>(\w+)<\/button>/g)].map(match => match[1]), ['Jack', 'USB', 'Both']);
   }
+});
+
+test('the workflow pictures show one USB lead where a computer takes part, and the real patch', () => {
+  const leads = Object.fromEntries(Object.entries(VIEWS).map(([id, view]) => [id, Object.keys(view.leads).sort()]));
+  const inputs = ['in1', 'in2', 'in3', 'in4'];
+  assert.deepEqual(leads, {
+    local: [...inputs, 'main', 'returnA', 'returnB', 'sendA', 'sendB'],
+    record: [...inputs, 'usb'],
+    sends: [...inputs, 'main', 'mcc', 'usb'],
+    daw: [...inputs, 'usb', 'usb1', 'usb2'],
+  });
+  for (const { id } of SCENES) assert.ok(existsSync(new URL(`../public/images/multi-mix-flow/${id}.webp`, import.meta.url)), id);
 });
 
 test('links in the workflows go to a module page', () => {

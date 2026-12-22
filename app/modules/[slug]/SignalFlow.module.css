@@ -280,321 +280,182 @@
 
 /* The drawing */
 
-/* Its units shrink with the stage, so narrow stages get larger letters and lines */
+/* The picture and the SVG over it. The units are millimetres, which shrink with
+   the stage, so narrow stages get larger letters. */
 .drawing {
-  --line-width: 1.75px;
-  --number: 8px;
-  display: block;
+  --letters: 4.1px;
+  position: relative;
   width: 100%;
-  max-width: 570px;
-  height: auto;
-  text-rendering: geometricPrecision;
-  font-size: 10.5px;
-  font-weight: 500;
+  max-width: 580px;
+  aspect-ratio: 196 / 224;
 }
 
 @container (max-width: 480px) {
   .drawing {
-    --line-width: 2px;
-    --number: 9px;
-    font-size: 12px;
+    --letters: 4.9px;
   }
 }
 
 @container (max-width: 400px) {
   .drawing {
-    --line-width: 2.5px;
-    --number: 10.5px;
-    font-size: 14px;
+    --letters: 5.6px;
   }
 }
 
-.plate {
-  fill: var(--plate);
+.picture {
+  position: absolute;
+  /* 14 mm more on every side, for the shadows */
+  top: calc(-14 / 224 * 100%);
+  left: calc(-14 / 196 * 100%);
+  width: calc(224 / 196 * 100%);
+  max-width: none;
+  height: auto;
+  opacity: 0;
+  transition: opacity 0.25s;
 }
 
-.brand {
-  fill: #8b8d93;
-  font-family: var(--mono);
-  font-size: 0.85em;
-  letter-spacing: 0.12em;
+.picture[data-shown='true'] {
+  opacity: 1;
 }
 
-.label,
-.jackLabel,
-.rows {
-  fill: #fff;
+.drawing svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  text-rendering: geometricPrecision;
+  font-size: var(--letters);
+  font-weight: 550;
 }
 
-.jackLabel {
-  font-size: 0.93em;
-}
-
-.jackLabel,
-.rows text,
-.badge text {
-  dominant-baseline: central;
-}
-
-.rows text {
-  paint-order: stroke;
-  stroke: var(--plate);
-  stroke-width: 5px;
+.drawing path:not(.go, .dim) {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .caption {
-  fill: var(--ink-soft);
-}
-
-.wire path {
-  fill: none;
-  stroke-width: var(--line-width);
-  stroke-linejoin: round;
-  stroke: #56575c;
-}
-
-.wire .halo {
-  stroke: var(--plate);
-  stroke-width: calc(var(--line-width) + 4px);
-}
-
-.audio[data-lit='true'] .line {
-  stroke: var(--audio);
-}
-
-.midi .line,
-.midi .dots {
-  stroke-width: calc(var(--line-width) + 0.5px);
-  stroke-linecap: round;
-  stroke-dasharray: 0.1 5.9;
-}
-
-.midi[data-lit='true'] .line,
-.midi .dots {
-  stroke: var(--midi);
-}
-
-.wire .pulse {
-  stroke: #fff;
-  stroke-linecap: round;
-  stroke-dasharray: 4 20;
-  animation: flow 0.8s linear infinite;
-}
-
-.midi .dots {
-  animation: flow 1.2s linear infinite;
-}
-
-@keyframes flow {
-  to { stroke-dashoffset: -24; }
-}
-
-.audioArrow {
-  fill: var(--audio);
-}
-
-.midiArrow {
-  fill: var(--midi);
-}
-
-.offArrow {
-  fill: #56575c;
-}
-
-.jack circle,
-.jackLit circle {
-  fill: #3a3b3f;
-  stroke: #5a5b60;
-  stroke-width: 1;
-}
-
-.jackLit circle {
-  fill: #c9cacc;
-  stroke: #8b8d93;
-}
-
-.jack circle + circle,
-.jackLit circle + circle {
-  fill: #0b0b0c;
-  stroke: none;
-}
-
-.knob circle {
-  fill: #2b2c30;
-  stroke: #6a6b70;
-}
-
-.knob path {
-  stroke: #fff;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-
-.knobWhite circle {
-  fill: #eceae3;
-  stroke: #b9b8b2;
-}
-
-.knobWhite path {
-  stroke: #0b0b0c;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-}
-
-.knobs {
-  fill: none;
-  stroke: #56575c;
-  stroke-width: 1;
-  stroke-dasharray: 2 3;
-}
-
-.knobs[data-lit='true'] {
-  fill: rgb(154 107 242 / 0.12);
-  stroke: var(--midi);
-}
-
-.source rect,
-.effect rect {
-  fill: #fff;
-  stroke: #cfcfca;
-  stroke-width: 1;
-}
-
-.source path,
-.effect path {
-  fill: none;
-  stroke: var(--ink-soft);
-  stroke-width: 1.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.source text,
-.effect text {
   fill: var(--ink);
 }
 
-.effect[data-lit='false'] {
+/* Signals */
+
+.pulse,
+.pulseMidi {
+  stroke: #fff;
+  stroke-width: 0.85;
+  stroke-dasharray: 2.2 7.8;
+  animation: flow 0.8s linear infinite;
+}
+
+.pulseMidi {
+  stroke-width: 1.05;
+  stroke-dasharray: 0.01 4.99;
+  animation-duration: 1.2s;
+}
+
+@keyframes flow {
+  to { stroke-dashoffset: -10; }
+}
+
+.lines,
+.source,
+.ring {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.lines[data-lit='true'],
+.source[data-lit='true'],
+.ring[data-lit='true'] {
+  opacity: 1;
+}
+
+.source,
+.ring {
+  fill: none;
+  stroke: var(--audio);
+  stroke-width: 0.7;
+}
+
+.ring {
+  stroke: #a67dff;
+}
+
+.chevron path {
+  stroke-width: 1;
+  stroke: #ff8038;
+}
+
+.chevron.midi path {
+  stroke: #b592ff;
+}
+
+.chevron[data-lit='false'] path {
+  stroke: #5b5e65;
+}
+
+/* Each mark runs a little way along the lead, the next one takes over */
+.moving {
+  animation: along 1.1s linear infinite;
+}
+
+@keyframes along {
+  0% { transform: translateX(-3.2px); opacity: 0; }
+  20%, 80% { opacity: 1; }
+  100% { transform: translateX(3.2px); opacity: 0; }
+}
+
+.tag,
+.badge {
+  transition: opacity 0.3s;
+}
+
+.tag text {
+  fill: var(--ink);
+}
+
+.tag path {
+  stroke-width: 0.8;
+  stroke: var(--audio);
+}
+
+.tag.midi path {
+  stroke: var(--midi);
+}
+
+.tag[data-lit='false'],
+.badge[data-lit='false'] {
   opacity: 0.4;
 }
 
-.speaker rect,
-.speakerOn rect {
+.badge circle {
   fill: #fff;
-  stroke: #cfcfca;
-}
-
-.speaker circle,
-.speakerOn circle {
-  fill: none;
-  stroke: var(--ink-faint);
-}
-
-.speakerOn .cone {
   stroke: var(--audio);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: cone 0.625s ease-out infinite;
+  stroke-width: 0.55;
 }
 
-@keyframes cone {
-  0% { transform: scale(1.06); }
-  60%, 100% { transform: scale(1); }
+.badge.midi circle {
+  stroke: var(--midi);
 }
 
-.mcc rect {
-  fill: var(--plate);
-}
-
-.mcc > text {
-  fill: #fff;
-}
-
-.screen {
-  fill: var(--plate);
-  stroke: #b9babd;
-  stroke-width: 1.5;
-}
-
-.base {
-  fill: #c9cacc;
-}
-
-.track rect {
-  fill: #222327;
-}
-
-.track circle {
-  fill: #e04848;
-}
-
-.track path,
-.waves {
-  fill: none;
-  stroke: var(--audio);
-  stroke-width: 1.25;
-  stroke-linecap: round;
-}
-
-.recording {
-  animation: blink 1s steps(2, jump-none) infinite;
-}
-
-@keyframes blink {
-  to { opacity: 0.25; }
-}
-
-.drawn {
-  animation: record 6s linear infinite;
-}
-
-@keyframes record {
-  from { clip-path: inset(-10% 100% -10% 0); }
-  80%, to { clip-path: inset(-10% 0 -10% 0); }
-}
-
-.plugin rect {
-  fill: #26272b;
-}
-
-.plugin text {
-  fill: #fff;
-}
-
-.plugin path {
-  fill: none;
-  stroke: #b9babd;
-  stroke-width: 1.25;
-  stroke-linecap: round;
-}
-
-.plugin .output {
-  fill: #ff9a55;
+.badge text {
+  fill: var(--ink);
   font-family: var(--mono);
-  font-size: 0.9em;
+  font-size: calc(var(--letters) * 0.5 + 1.75px);
 }
 
-.fader path {
-  stroke: #55575c;
-  stroke-width: 1.5;
-  stroke-linecap: round;
+/* On the hardware */
+
+.pointer path {
+  stroke: #f4f3ee;
+  stroke-width: 0.95;
 }
 
-.fader rect {
-  fill: #8b8d93;
-}
-
-.fader[data-lit='true'] rect {
-  fill: #b592ff;
-}
-
-.sliding {
-  animation: slide 3s ease-in-out infinite alternate;
-}
-
-@keyframes slide {
-  from { transform: translateY(14px); }
-  to { transform: translateY(-16px); }
+.pointerDark path {
+  stroke: #141416;
+  stroke-width: 1.35;
 }
 
 .turning {
@@ -606,36 +467,236 @@
   to { transform: rotate(40deg); }
 }
 
-.usb rect {
-  fill: #fff;
-  stroke: #cfcfca;
-}
-
-.usb text {
-  font-size: 0.93em;
-  dominant-baseline: central;
-  fill: var(--ink);
-}
-
-.badge circle {
-  r: var(--number);
-  fill: #fff;
-  stroke: #8b8d93;
-  stroke-width: 1.25;
-}
-
-.badge text {
-  fill: var(--ink);
-  font-family: var(--mono);
-  font-size: 0.93em;
-}
-
-.badge[data-lit='true'].audio circle {
+.cone {
+  fill: none;
   stroke: var(--audio);
+  stroke-width: 0.7;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
-.badge[data-lit='true'].midi circle {
-  stroke: var(--midi);
+.cone[data-on='true'] {
+  opacity: 0.9;
+  animation: cone 0.625s ease-out infinite;
+}
+
+@keyframes cone {
+  0% { transform: scale(0.8); opacity: 1; }
+  70%, 100% { transform: scale(1); opacity: 0.15; }
+}
+
+.effect text {
+  fill: #ff9a55;
+  font-size: calc(var(--letters) * 0.5 + 2px);
+}
+
+.effect path {
+  stroke: #ff9a55;
+  stroke-width: 0.8;
+}
+
+.effect circle {
+  fill: #ff6a1f;
+}
+
+.effect[data-lit='false'] text,
+.effect[data-lit='false'] path {
+  opacity: 0.35;
+}
+
+.effect[data-lit='false'] circle {
+  fill: #35201a;
+}
+
+/* The DAW */
+
+.desktop {
+  fill: #101114;
+}
+
+.bar {
+  fill: #25272c;
+}
+
+.head {
+  fill: #1f2125;
+}
+
+.lane {
+  fill: #15161a;
+}
+
+.dim {
+  fill: #6b6e76;
+}
+
+.go {
+  fill: var(--audio);
+}
+
+.rec {
+  fill: #e5484d;
+}
+
+.stub {
+  stroke: #55585f;
+  stroke-width: 0.9;
+}
+
+.clip {
+  fill: #4a2611;
+}
+
+.wave {
+  stroke: #ff8a45;
+  stroke-width: 0.42;
+}
+
+.wave[data-lit='false'] {
+  opacity: 0.25;
+}
+
+.curve,
+.automated {
+  stroke: #b592ff;
+  stroke-width: 0.7;
+}
+
+.curve[data-lit='false'],
+.automated[data-lit='false'] {
+  stroke: #3a3c42;
+}
+
+.screen .fine {
+  fill: #c9cbd0;
+  font-size: 3px;
+}
+
+.title {
+  fill: #fff;
+}
+
+.screen .title,
+.screen .output {
+  font-size: calc(var(--letters) * 0.55 + 1.7px);
+}
+
+.plugin {
+  fill: #2a2c32;
+}
+
+.display {
+  fill: #131417;
+}
+
+.graph {
+  stroke: #d5d7db;
+  stroke-width: 0.75;
+}
+
+.graph[data-lit='false'] {
+  opacity: 0.4;
+}
+
+.output {
+  fill: #ff9a55;
+}
+
+.output[data-lit='false'] {
+  fill: #6b6e76;
+}
+
+.dial circle {
+  fill: #3a3d44;
+  stroke: #565962;
+  stroke-width: 0.5;
+}
+
+.dial path {
+  stroke: #c9cbd0;
+  stroke-width: 0.8;
+}
+
+.dial[data-lit='true'] circle {
+  stroke: #b592ff;
+}
+
+.fader path {
+  stroke: #46494f;
+  stroke-width: 0.8;
+}
+
+.fader rect {
+  fill: #a7aab0;
+}
+
+.fader[data-lit='true'] rect {
+  fill: #b592ff;
+}
+
+.sliding {
+  animation: slide 3s ease-in-out infinite alternate;
+}
+
+@keyframes slide {
+  from { transform: translateY(4px); }
+  to { transform: translateY(-5px); }
+}
+
+.meter rect {
+  fill: #131417;
+}
+
+.meter rect + rect {
+  fill: #3a3c42;
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+
+.meter[data-lit='true'] rect + rect {
+  fill: #ff8a45;
+}
+
+.beating {
+  animation: beat 0.625s ease-out infinite;
+}
+
+@keyframes beat {
+  0% { transform: scaleY(1); }
+  100% { transform: scaleY(0.45); }
+}
+
+.recording {
+  animation: blink 1s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+  to { opacity: 0.25; }
+}
+
+/* What is not recorded yet, behind the playhead */
+.tape {
+  animation: record 6s linear infinite;
+}
+
+.hiddenTape {
+  display: none;
+}
+
+@keyframes record {
+  80%, to { transform: translateX(77px); }
+}
+
+.playhead {
+  stroke: #fff;
+  stroke-width: 0.5;
+}
+
+@container (max-width: 400px) {
+  .screen .fine {
+    font-size: 3.6px;
+  }
 }
 
 @media (max-width: 860px) {
@@ -691,16 +752,28 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wire .pulse {
+  .pulse,
+  .pulseMidi,
+  .tape {
     display: none;
   }
 
-  .midi .dots,
-  .speakerOn .cone,
-  .recording,
-  .drawn,
+  .moving,
+  .turning,
   .sliding,
-  .turning {
+  .cone[data-on='true'],
+  .beating,
+  .recording {
     animation: none;
+  }
+
+  .picture,
+  .lines,
+  .source,
+  .ring,
+  .tag,
+  .badge,
+  .steps li {
+    transition: none;
   }
 }
