@@ -13,3 +13,6 @@ recoloured for the web.
 USB Power 15W: the USB-C socket, the push button and the three inductors are
 look-alikes of the same or nearly the same size, not the makers' models. The
 same goes for the two buttons on the back of the Multi Mix mixer board.
+
+MCC: the pots are the simplified RV09 model of the hardware repository, not the
+maker's, and the processor has the KiCad UQFN-20 body of the same 3 x 3 mm size.

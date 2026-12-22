@@ -88,7 +88,7 @@ export function findJack(slots: RackSlot[], ref: string): { x: number; y: number
 export const RACKS: string[][] = [
   ['power', 'midi', 'acid', 'ladder', 'hats', 'vca-mix', 'audio-out', 'blank2'],
   ['16bit', 'low', 'drive', 'env', 'motion', 'lfo', 'usb-audio'],
-  ['4mix', '32bit', '12bit', 'imix', 'line-in', 'blank2'],
+  ['4mix', '32bit', 'mcc', 'imix', 'line-in', 'blank2'],
 ];
 
 // Patches for the first row, played one after the other on the home page.

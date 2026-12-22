@@ -1,17 +1,18 @@
 // Exports the Eurorack front panel layouts (holes and labels) from the KiCad
 // panel boards into lib/euro/panels.json, so the website draws the real panels.
 //
-//   node scripts/export-euro-panels.mjs <path to the Eurorack hardware repo>
+//   node scripts/export-euro-panels.mjs <path to the Eurorack hardware repo> [website id ...]
 //
+// With ids, only those panels are read and the others stay as they are.
 // Panel frame: origin at the upper left corner seen from the front, mm.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repo = process.argv[2];
+const [repo, ...only] = process.argv.slice(2);
 if (!repo) {
-  console.error('Usage: node scripts/export-euro-panels.mjs <path to the Eurorack hardware repo>');
+  console.error('Usage: node scripts/export-euro-panels.mjs <path to the Eurorack hardware repo> [website id ...]');
   process.exit(1);
 }
 
@@ -19,6 +20,7 @@ if (!repo) {
 const PANELS = {
   'power': ['usb-power', 'usb-power-panel'],
   'midi': ['midi', 'midi-panel'],
+  'mcc': ['mcc', 'mcc-panel'],
   'acid': ['acid', 'acid-panel'],
   'low': ['low', 'low-panel'],
   'hats': ['hats', 'hats-panel'],
@@ -124,8 +126,16 @@ function exportPanel(id, [folder, board]) {
   return { hp: Math.round(width / HP), width, holes, labels };
 }
 
-const panels = Object.fromEntries(Object.entries(PANELS).map(([id, source]) => [id, exportPanel(id, source)]));
+const unknown = only.filter(id => !PANELS[id]);
+if (unknown.length) {
+  console.error(`Unknown panel: ${unknown.join(', ')}`);
+  process.exit(1);
+}
 const out = join(dirname(fileURLToPath(import.meta.url)), '../lib/euro/panels.json');
+const current = only.length ? JSON.parse(readFileSync(out, 'utf8')) : {};
+const panels = Object.fromEntries(Object.entries(PANELS)
+  .filter(([id]) => !only.length || only.includes(id) || current[id])
+  .map(([id, source]) => [id, !only.length || only.includes(id) ? exportPanel(id, source) : current[id]]));
 writeFileSync(out, JSON.stringify(panels).replace(/("[\w-]+":\{"hp")/g, '\n$1').replace(/\}$/, '\n}\n'));
 for (const [id, panel] of Object.entries(panels)) {
   console.log(`${id}: ${panel.hp} HP, ${panel.holes.length} holes, ${panel.labels.length} labels`);

@@ -1,7 +1,7 @@
 // What the viewer shows of each module. The layers are the nodes of its .glb
 // (export-assets.mjs) in panel millimetres: x right, y up, z out of the panel.
 
-export type ViewerSlug = 'usb-power-15w' | 'multi-mix';
+export type ViewerSlug = 'usb-power-15w' | 'multi-mix' | 'mcc';
 
 export interface ViewerModule {
   name: string;
@@ -58,5 +58,21 @@ export const VIEWER_MODULES: Record<ViewerSlug, ViewerModule> = {
     labelRoom: 62,
     assembled: { azimuth: 0.48, polar: 1.32 },
     exploded: { azimuth: 0.86, polar: 1.22 },
+  },
+  'mcc': {
+    ...files('mcc'),
+    name: 'MCC',
+    description: 'MCC, a 6 HP Eurorack CV to MIDI CC module: a black panel with white lettering, MIDI in and out jacks, four knobs with a CV jack beside each, a bank button and three red LEDs',
+    inside: 'Pulled apart: knobs, button cap and jack nuts, the front panel, and one circuit board with the jacks, pots, button and LEDs on its front and the ATtiny1616 processor, op-amps and power header on its back',
+    width: 30,
+    height: 128.5,
+    layers: { knobs: [0, 0, 50], nuts: [0, 0, 30], panel: [0, 0, 12], carrier: [0, 0, -34] },
+    labels: [
+      { layer: 'panel', name: 'Front panel', detail: '6 HP' },
+      { layer: 'carrier', name: 'Main board', detail: 'ATtiny1616' },
+    ],
+    labelRoom: 52,
+    assembled: { azimuth: 0.56, polar: 1.34 },
+    exploded: { azimuth: 0.9, polar: 1.26 },
   },
 };
