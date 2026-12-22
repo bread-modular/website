@@ -304,6 +304,28 @@
   line-height: 1.4;
 }
 
+/* Which dock cover goes in which case */
+.dockKit {
+  margin: 0 0 12px 30px;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.dockKit ul {
+  margin: 6px 0 8px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.dockKit li + li {
+  margin-top: 4px;
+}
+
+.dockKit strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 /* A part that is not test-printed yet */
 .prototype {
   margin-top: 12px;
@@ -348,7 +370,12 @@
   transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 }
 
-.option:hover {
+.option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.option:hover:not(:disabled) {
   border-color: var(--ink-faint);
 }
 

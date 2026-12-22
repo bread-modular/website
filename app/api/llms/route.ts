@@ -117,7 +117,7 @@ export async function GET() {
         title: `3D printed Eurorack case: ${layout.name} (${layout.cases} ${layout.cases === 1 ? 'case' : 'cases'}, ${layout.hp} HP)`,
         desc: `${layout.description} Print list, hardware list and step by step assembly guide.`,
       })),
-      { url: '/api/case', title: 'Case print list API (JSON)', desc: 'Query: layout, stand (bolt or quick, for the two tier layouts), front, back, cable. Returns the parts to print with STL download URLs, the hardware and the assembly steps.' },
+      { url: '/api/case', title: 'Case print list API (JSON)', desc: 'Query: layout, stand (bolt or quick, for the layouts that lean back), front, back, cable (1, on the bolt stand), dock (1, for the single layout: the slide-in dock covers that join it to another Single). Returns the parts to print with STL download URLs, the hardware and the assembly steps.' },
       { url: '/firmwares', title: 'Firmwares', desc: 'Settings pages for the firmwares of the digital Eurorack modules, in the browser over USB.' },
       ...FIRMWARES.map(firmware => ({ url: `/firmwares/${firmware.id}`, title: firmware.link === 'audio' ? firmwareTitle(firmware) : `${firmwareTitle(firmware)} firmware`, desc: firmware.description })),
     ]),

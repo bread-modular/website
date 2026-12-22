@@ -453,7 +453,7 @@ export function createStepStage(caseKit: CaseKit): StepStage {
       state.progress = 0;
       write(model, state);
       if (extra) return extra.bounds;
-      if (!second) return model.bounds;
+      if (!second) return !view.show || view.show.includes('other-case') ? model.bounds : model.own;
       // Room for the second row on its way, turned from the CAD frame (Z up) into the scene (Y up)
       const room = model.bounds.clone();
       for (const point of model.apart) room.union(model.bounds.clone().translate(normal.set(point.x, point.z, -point.y)));
