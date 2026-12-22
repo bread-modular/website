@@ -2,6 +2,8 @@
 // (big-modular, modules/<source>). How each one is bought is server
 // configuration: lib/euro/checkout.ts.
 
+import { modulePoster, moduleSocialImage } from './module-assets.ts';
+
 export type ProductSlug = 'usb-power-15w' | 'multi-mix' | 'mcc';
 
 const REPO = 'https://github.com/bread-modular/big-modular';
@@ -104,18 +106,18 @@ export const PRODUCTS: Product[] = [
     name: 'Multi Mix',
     hp: 20,
     tagline: 'Mix on stage. Record every track.',
-    description: 'A 20 HP Eurorack mixer with four channels, two effect sends and returns, a 6 in / 4 out USB audio interface and knobs that send MIDI.',
+    description: 'A 20 HP Eurorack mixer with four channels, two effects sends and returns, a 6×4 USB audio interface and knobs that send MIDI CCs.',
     highlights: [
-      { title: 'Four channels, two effect sends', text: 'VOL, SEND A and SEND B on every channel, plus two returns.' },
-      { title: 'USB audio interface', text: 'Six tracks to your computer, four channels back.' },
-      { title: 'Knobs are MIDI controls', text: 'Map them once and your DAW faders follow.' },
+      { title: 'Standalone mixer', text: 'Mix four channels, with two effects sends and returns.' },
+      { title: '6×4 USB audio interface', text: 'Record the four inputs and both effects returns as six separate tracks. Send your DAW’s master mix back on outputs 1/2 and effects on 3/4.' },
+      { title: 'MIDI controller', text: 'Record knob positions as MIDI CCs, and capture more CCs through MIDI IN.' },
     ],
     specs: [
       { label: 'Width', value: '20 HP' },
       { label: 'Inputs', value: '4 mono, RETURN A, RETURN B (AC-coupled, for audio)' },
       { label: 'Outputs', value: 'MAIN, SEND A, SEND B, USB 1, USB 2 (mono)' },
       { label: 'Controls', value: '15 knobs' },
-      { label: 'USB audio', value: '6 in / 4 out, 48 kHz, 24-bit' },
+      { label: 'USB audio', value: '6 in (IN 1-4, RETURN A and B), 4 out, 48 kHz, 24-bit' },
       { label: 'MIDI', value: '14 knobs send CCs over USB, MIDI IN jack to USB' },
       { label: 'Power', value: '±12 V, about 300 mA at +12 V (estimate)' },
     ],
@@ -228,9 +230,9 @@ export const productPath = (product: Product) => `/modules/${product.slug}`;
 export const downloadUrl = (product: Product, file: string) => `/downloads/${product.slug}/${file}`;
 
 // Pictures rendered from the 3D models, next to the viewer's own files
-export const posterUrl = (product: Product) => `/module-viewer/posters/${product.slug}.webp`;
+export const posterUrl = (product: Product) => modulePoster(product.slug);
 export const socialImage = (product: Product) => ({
-  url: `/module-viewer/posters/${product.slug}-og.jpg`,
+  url: moduleSocialImage(product.slug),
   width: 1200,
   height: 630,
   alt: `The Bread Modular ${product.name} Eurorack module`,
