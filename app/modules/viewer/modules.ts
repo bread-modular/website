@@ -3,6 +3,19 @@
 
 export type ViewerSlug = 'usb-power-15w' | 'multi-mix' | 'mcc';
 
+// An arrow at a control, with a label. near and far are its ends in panel
+// millimetres, but y down as on the drawings; it moves with its layer.
+export interface Callout {
+  id: string;
+  name: string;
+  detail?: string;
+  knob?: number;                 // 0 is the first: its detail is the CC it sends in the chosen bank
+  layer: string;
+  near: [x: number, y: number, z: number];
+  far: [x: number, y: number, z: number];
+  outward?: boolean;             // points away from the control: a signal comes out
+}
+
 export interface ViewerModule {
   name: string;
   model: string;
@@ -17,6 +30,12 @@ export interface ViewerModule {
   labelRoom: number;             // px over the exploded module for the labels, where they fit
   assembled: { azimuth: number; polar: number };
   exploded: { azimuth: number; polar: number };
+  // A second panel that comes with the module, shown first. It is thicker, which lifts the layers on it (mm)
+  blank?: { layer: string; replaces: string; lift: Record<string, number>; poster: string; explodedPoster: string; description: string; inside: string };
+  callouts?: Callout[];
+  // The button with the callout 'bank' steps through these; every knob sends the next CC after first
+  banks?: { name: string; first: number; led: [x: number, y: number, z: number] }[];
+  bankLayer?: string;            // where the LEDs are
 }
 
 const files = (slug: ViewerSlug) => ({
@@ -66,13 +85,38 @@ export const VIEWER_MODULES: Record<ViewerSlug, ViewerModule> = {
     inside: 'Pulled apart: knobs, button cap and jack nuts, the front panel, and one circuit board with the jacks, pots, button and LEDs on its front and the ATtiny1616 processor, op-amps and power header on its back',
     width: 30,
     height: 128.5,
-    layers: { knobs: [0, 0, 50], nuts: [0, 0, 30], panel: [0, 0, 12], carrier: [0, 0, -34] },
+    layers: { knobs: [0, 0, 50], nuts: [0, 0, 30], panel: [0, 0, 12], blank: [0, 0, 12], carrier: [0, 0, -34] },
     labels: [
-      { layer: 'panel', name: 'Front panel', detail: '6 HP' },
-      { layer: 'carrier', name: 'Main board', detail: 'ATtiny1616' },
+      { layer: 'panel', name: 'Labelled panel', detail: '6 HP' },
+      { layer: 'blank', name: 'Blank panel', detail: '3D printed' },
+      { layer: 'carrier', name: 'Main board', detail: 'ATtiny1616', x: 22 },
     ],
-    labelRoom: 52,
+    labelRoom: 84,
     assembled: { azimuth: 0.56, polar: 1.34 },
     exploded: { azimuth: 0.9, polar: 1.26 },
+    blank: {
+      layer: 'blank',
+      replaces: 'panel',
+      lift: { nuts: 0.4 },
+      poster: '/module-viewer/posters/mcc-blank.webp',
+      explodedPoster: '/module-viewer/posters/mcc-blank-exploded.webp',
+      description: 'MCC, a 6 HP Eurorack CV to MIDI CC module, with its blank 3D-printed panel: a plain light plate without lettering, MIDI in and out jacks, four knobs with a CV jack beside each, a bank button and three red LEDs',
+      inside: 'Pulled apart: knobs, button cap and jack nuts, the blank 3D-printed panel with its holes, and one circuit board with the jacks, pots, button and LEDs on its front and the ATtiny1616 processor, op-amps and power header on its back',
+    },
+    callouts: [
+      { id: 'midi-in', name: 'MIDI IN', detail: 'Mono jack', layer: 'nuts', near: [4.6, 17, 3.4], far: [-15, 17, 10] },
+      { id: 'midi-out', name: 'MIDI OUT', detail: 'Mono jack', layer: 'carrier', near: [26, 17, 3.4], far: [46, 17, 3.4], outward: true },
+      ...[37, 58.25, 79.5, 100.75].map((y, knob): Callout => (
+        { id: `knob-${knob + 1}`, name: `Knob ${knob + 1}`, knob, layer: 'knobs', near: [0.8, y, 15], far: [-15, y, 15] }
+      )),
+      { id: 'bank', name: 'Bank button', layer: 'knobs', near: [3.4, 114.4, 5], far: [-15, 117.5, 15] },
+    ],
+    // As in the stock firmware (modules/mcc/firmware/mcc/mcc.ino)
+    banks: [
+      { name: 'A', first: 20, led: [16.5, 114, 0] },
+      { name: 'B', first: 27, led: [21.5, 114, 0] },
+      { name: 'C', first: 85, led: [26.5, 114, 0] },
+    ],
+    bankLayer: 'carrier',
   },
 };

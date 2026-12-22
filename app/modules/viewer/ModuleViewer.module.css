@@ -112,6 +112,129 @@
   color: var(--ink-soft, #55575c);
 }
 
+/* Callouts: the scene puts each at the end of its arrow. In the colour of the
+   arrows, so they do not pass for lettering on the panel */
+
+.callouts {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  pointer-events: none;
+}
+
+.callouts li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.callout {
+  position: relative;
+  display: block;
+  padding: 4px 10px 5px;
+  border: 1px solid color-mix(in srgb, var(--accent, #c8962d) 55%, transparent);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink, #0b0b0c);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.callout strong {
+  display: block;
+  font-weight: 600;
+}
+
+.callout small,
+.banks {
+  display: block;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.6875rem;
+  color: var(--ink-soft, #55575c);
+}
+
+button.callout {
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+@media (hover: hover) {
+  button.callout:hover {
+    border-color: var(--accent, #c8962d);
+    background: color-mix(in srgb, var(--accent, #c8962d) 12%, #ffffff);
+  }
+}
+
+button.callout:focus-visible {
+  outline: 2px solid var(--ink, #0b0b0c);
+  outline-offset: 2px;
+}
+
+.banks {
+  display: flex;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.banks i {
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--paper-soft, #f6f6f4);
+  font-style: normal;
+  text-align: center;
+}
+
+.banks .bankOn {
+  background: var(--ink, #0b0b0c);
+  color: var(--paper, #ffffff);
+}
+
+/* Little room: one line each, the rest only for screen readers */
+.callouts[data-compact] .roomy {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.callouts[data-compact] .callout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 6px;
+  border-radius: 7px;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+
+.callouts[data-compact] .banks {
+  margin-top: 0;
+  gap: 1px;
+}
+
+.callouts[data-compact] .banks i {
+  min-width: 16px;
+}
+
+/* A finger needs more than the label shows */
+.callouts[data-compact] button.callout::after {
+  content: '';
+  position: absolute;
+  inset: -8px -10px -12px;
+}
+
 .note {
   position: absolute;
   top: 14px;
@@ -135,7 +258,19 @@
   pointer-events: none;
 }
 
+/* Beside the choice of the panel, where the callouts switch comes */
+.tall .note {
+  top: 12px;
+  left: 50%;
+  right: 22px;
+  min-height: 50px;
+  justify-content: flex-end;
+  text-align: right;
+  white-space: normal;
+}
+
 .spinner {
+  flex: none;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -150,11 +285,19 @@
 
 /* Controls */
 
+.topBar {
+  top: 12px;
+}
+
 .bar {
+  bottom: 12px;
+}
+
+.bar,
+.topBar {
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -175,7 +318,7 @@
   pointer-events: auto;
 }
 
-.bar button {
+:is(.bar, .topBar) button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -199,27 +342,37 @@
   padding: 0 15px 0 12px;
 }
 
-.bar button:hover {
+:is(.bar, .topBar) button:hover {
   background: var(--paper-soft, #f6f6f4);
   color: var(--ink, #0b0b0c);
 }
 
-.bar button[aria-pressed='true'] {
+:is(.bar, .topBar) button[aria-pressed='true'] {
   background: var(--ink, #0b0b0c);
   color: var(--paper, #ffffff);
 }
 
-.bar button:focus-visible {
+/* On or off, not a choice between views: quieter */
+.topBar .calloutToggle[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent, #c8962d) 14%, #ffffff);
+  color: var(--ink, #0b0b0c);
+}
+
+.topBar .calloutToggle[aria-pressed='true'] svg {
+  color: var(--accent, #c8962d);
+}
+
+:is(.bar, .topBar) button:focus-visible {
   outline: 2px solid var(--ink, #0b0b0c);
   outline-offset: 2px;
 }
 
-.bar button:disabled {
+:is(.bar, .topBar) button:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
-.bar svg {
+:is(.bar, .topBar) svg {
   width: 18px;
   height: 18px;
   flex: none;
@@ -260,10 +413,24 @@
     top: 10px;
   }
 
-  .bar {
+  /* The callouts need rows of their own */
+  .tall {
+    height: clamp(320px, 48vh, 410px);
+    height: clamp(320px, 48svh, 410px);
+  }
+
+  .bar,
+  .topBar {
     left: 8px;
     right: 8px;
+  }
+
+  .bar {
     bottom: 8px;
+  }
+
+  .topBar {
+    top: 8px;
   }
 
   .modes button {
@@ -274,11 +441,12 @@
 @media (max-width: 620px) {
   .hint,
   .wide,
+  .panelWord,
   .modes svg {
     display: none !important;
   }
 
-  .bar button {
+  :is(.bar, .topBar) button {
     font-size: 0.8125rem;
   }
 }
@@ -305,7 +473,7 @@
 }
 
 @container (max-width: 300px) {
-  .bar button {
+  :is(.bar, .topBar) button {
     min-width: 36px;
     font-size: 0.75rem;
   }
@@ -322,7 +490,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .canvas.ready,
-  .bar button {
+  .callouts li,
+  :is(.bar, .topBar) button {
     transition: none;
   }
 

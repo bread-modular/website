@@ -131,6 +131,7 @@ const newLayer = () => ({ metal: new Bucket(), plastic: new Bucket() });
 const PLASTIC = { black: [0.012, 0.012, 0.013], white: [0.58, 0.565, 0.52], steelBlack: [0.02, 0.02, 0.023] };
 const STEEL = [0.62, 0.63, 0.65];
 const LED_RED = [0.42, 0.012, 0.01];
+const PRINT_GREY = [0.36, 0.363, 0.35];   // only for the picture: the colour of the print is open
 
 // The STEP colours come without a finish: tell metal and plastic apart
 function classify([r, g, b]) {
@@ -320,6 +321,12 @@ function mccExtras(layers, folder) {
   carrier.plastic.add(...cap('button-plunger'), PLASTIC.white, new THREE.Matrix4().makeTranslation(x, -y, 4.5 - 11.6));
   knobs.plastic.add(...cap('button-head-wide'), PLASTIC.white, new THREE.Matrix4().makeRotationX(Math.PI).setPosition(x, -y, 4.4));
 
+  // The other panel: the printed one, blank and 2 mm thick, in the same place on
+  // the jacks, so its front stands 0.4 mm further out. Its file lies on its back,
+  // y up from the lower left corner
+  layers.blank = { print: new Bucket() };
+  layers.blank.print.add(...readStl(join(folder, 'panels/front-cad/mcc-front-panel.stl'), 0.01), PRINT_GREY, new THREE.Matrix4().makeTranslation(0, -128.5, -PCB_T));
+
   // The LEDs stand off the board, their domes flush with the panel, which leaves
   // the legs of the model too short: give them their full length
   const top = stack.led_body_bottom + 0.2, bottom = -PCB_T - 0.9;
@@ -446,6 +453,7 @@ for (const [slug, product] of Object.entries(PRODUCTS)) {
     }
   }
   product.extras(layers, folder);
+  if (layers.blank) finishes.print = out.createMaterial('print').setMetallicFactor(0).setRoughnessFactor(0.82);
 
   let triangles = 0;
   for (const [name, layer] of Object.entries(layers)) {
