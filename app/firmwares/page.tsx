@@ -16,13 +16,13 @@ export default function Firmwares() {
     <EuroLayout>
       <div className={ui.container}>
         <header className={ui.pageHead}>
-          <span className={ui.badge}>Modules launch in 2027</span>
+          <span className={ui.badge}>Full system launches in 2027</span>
           <h1>Firmwares.</h1>
           <p>Settings pages for the firmwares of the digital Eurorack modules. They run in your browser and talk to the module over USB. Pick a firmware to open it.</p>
         </header>
 
         <FirmwarePicker />
-        <p className={styles.pickHint}>No module yet? Open a firmware and press <strong>Demo</strong> to try every control.</p>
+        <p className={styles.pickHint}>No module yet? Open a firmware and press <strong>Demo</strong> to try every control, or <Link href="/modules" className={ui.textLink}>see the first modules</Link>.</p>
 
         <section className={styles.original} aria-labelledby="original-apps">
           <div>
