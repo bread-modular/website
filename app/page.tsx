@@ -52,7 +52,7 @@ export default async function Home() {
           <div className={styles.heroCopy}>
             <p className={styles.heroSecond}>A complete system with MIDI native modules.</p>
             <p className={styles.heroText}>
-              The full system launches in 2027. Start with our first two modules and a 3D printed case.
+              The full system launches in 2027. Start with our first three modules and a 3D printed case.
             </p>
             <div className={styles.heroActions}>
               <Link href="/modules" className={ui.button}>Buy modules <span aria-hidden="true">→</span></Link>

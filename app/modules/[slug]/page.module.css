@@ -247,6 +247,33 @@
 
 /* Under the product */
 
+.addOn {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+}
+
+.addOn strong {
+  margin-right: 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.addOn:hover {
+  border-color: var(--ink);
+}
+
+.addOn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
 .section {
   margin-top: 80px;
   scroll-margin-top: calc(var(--header-height) + 20px);

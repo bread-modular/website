@@ -8,6 +8,7 @@ import { getBuying, type Buying } from '@/lib/euro/checkout';
 import { PRODUCTS, downloadUrl, getProduct, productPath, socialImage, type Product } from '@/lib/euro/products';
 import { SOCIAL_SITE } from '@/lib/euro/social';
 import BuyBox from './BuyBox';
+import DawPatch from './DawPatch';
 import SignalFlow from './SignalFlow';
 import ui from '@/app/components/euro/ui.module.css';
 import styles from './page.module.css';
@@ -75,7 +76,7 @@ export default async function ModulePage({ params }: Props) {
   const product = getProduct((await params).slug);
   if (!product) notFound();
   const buying = getBuying(product.slug);
-  const other = PRODUCTS.find(({ slug }) => slug !== product.slug);
+  const next = PRODUCTS[(PRODUCTS.indexOf(product) + 1) % PRODUCTS.length];
 
   return (
     <EuroLayout>
@@ -104,7 +105,7 @@ export default async function ModulePage({ params }: Props) {
               <dl className={styles.specs}>
                 {product.specs.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
               </dl>
-              <p className={styles.status}><strong>Before you order</strong> {product.status}</p>
+              {product.status && <p className={styles.status}><strong>Before you order</strong> {product.status}</p>}
             </section>
           </div>
         </div>
@@ -112,8 +113,20 @@ export default async function ModulePage({ params }: Props) {
         {product.slug === 'multi-mix' && (
           <section className={styles.section} aria-labelledby="signal-flow">
             <p className={ui.eyebrow}>Signal flow</p>
-            <h2 id="signal-flow">Follow the signal.</h2>
+            <h2 id="signal-flow">Four ways to use Multi Mix.</h2>
             <SignalFlow />
+            <Link href="/modules/mcc#daw" className={styles.addOn}>
+              <span><strong>Add MCC</strong> Four more knobs and four CVs for your DAW, through the MIDI IN jack.</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </section>
+        )}
+
+        {product.slug === 'mcc' && (
+          <section id="daw" className={styles.section} aria-labelledby="daw-title">
+            <p className={ui.eyebrow}>With Multi Mix</p>
+            <h2 id="daw-title">Play your DAW from the rack.</h2>
+            <DawPatch />
           </section>
         )}
 
@@ -162,11 +175,12 @@ export default async function ModulePage({ params }: Props) {
           <div className={styles.links}>
             <a href={product.source} className={ui.buttonGhost}>Source on GitHub <span aria-hidden="true">↗</span></a>
             {product.slug === 'multi-mix' && <Link href="/firmwares/multi-mix" className={ui.buttonGhost}>Open the settings page <span aria-hidden="true">→</span></Link>}
+            {product.slug === 'mcc' && <Link href="/original/modules/mcc" className={ui.buttonGhost}>MCC for Bread Modular Original <span aria-hidden="true">→</span></Link>}
           </div>
         </section>
 
         <nav className={styles.next} aria-label="More from Bread Modular">
-          {other && <Link href={productPath(other)}><small>Next module</small><strong>{other.name} <span aria-hidden="true">→</span></strong></Link>}
+          <Link href={productPath(next)}><small>Next module</small><strong>{next.name} <span aria-hidden="true">→</span></strong></Link>
           <Link href="/eurorack-case"><small>Give it a home</small><strong>3D printed case <span aria-hidden="true">→</span></strong></Link>
         </nav>
       </div>

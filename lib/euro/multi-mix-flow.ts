@@ -84,7 +84,7 @@ export const FLOW_VIEWS: FlowView[] = [
     id: 'midi',
     label: 'MIDI',
     title: 'Knobs that also control your DAW',
-    text: 'Fourteen knobs send MIDI CCs over USB. Turn MAIN to send all of them again, so your DAW catches up. The MIDI IN jack is passed on to USB too, but is not tested with a MIDI source yet.',
+    text: 'Fourteen knobs send MIDI CCs over USB. Turn MAIN to send all of them again, so your DAW catches up. What arrives at the MIDI IN jack goes to USB too, on a port of its own.',
     knobs: [],
     paths: () => ({ 'midi-usb': 1 }),
   },

@@ -14,7 +14,7 @@ export default function ProductCards({ preload = false }: { preload?: boolean })
           <li key={product.slug}>
             <Link href={productPath(product)} className={styles.card}>
               <span className={styles.picture}>
-                <Image src={posterUrl(product)} alt="" fill sizes="(max-width: 760px) 100vw, 560px" preload={preload} />
+                <Image src={posterUrl(product)} alt="" fill sizes="(max-width: 760px) 100vw, (max-width: 960px) 50vw, 370px" preload={preload} />
               </span>
               <span className={styles.body}>
                 <span className={styles.meta}>{product.hp} HP{price && ` · ${price.text}`}</span>
