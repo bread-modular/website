@@ -1,4 +1,4 @@
-// The 3D viewer of MCC: its printed panel and callouts against the hardware data.
+// The 3D viewer of the modules: panels, controls and callouts against the hardware data.
 //   node --test tests/viewer.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,11 +6,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { VIEWER_MODULES } from '../app/modules/viewer/modules.ts';
+import { moduleModel, moduleSocialImage } from '../lib/euro/module-assets.ts';
 import { PANEL_ART } from '../lib/euro/panel-art.ts';
 
 const file = path => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const mcc = VIEWER_MODULES.mcc;
-const { width, holes, labels } = JSON.parse(readFileSync(file('lib/euro/panels.json'), 'utf8')).mcc;
+const power = VIEWER_MODULES['usb-power-15w'];
+const PANELS = JSON.parse(readFileSync(file('lib/euro/panels.json'), 'utf8'));
+const { width, holes, labels } = PANELS.mcc;
 
 function readGlb(path) {
   const data = readFileSync(path);
@@ -35,18 +38,19 @@ async function points({ json, bin }, name) {
 }
 
 test('every layer, picture and panel of the viewer exists', () => {
-  for (const viewer of Object.values(VIEWER_MODULES)) {
+  for (const [slug, viewer] of Object.entries(VIEWER_MODULES)) {
+    assert.equal(viewer.model, moduleModel(slug));
     const names = readGlb(file(`public${viewer.model}`)).json.nodes.map(node => node.name);
     for (const layer of Object.keys(viewer.layers)) assert.ok(names.includes(layer), `${viewer.name}: ${layer}`);
     for (const { layer } of viewer.callouts ?? []) assert.ok(viewer.layers[layer], `${viewer.name}: ${layer}`);
-    for (const poster of [viewer.poster, viewer.explodedPoster]) {
+    for (const poster of [viewer.poster, viewer.explodedPoster, moduleSocialImage(slug)]) {
       assert.ok(existsSync(file(`public${poster}`)), poster);
     }
   }
 });
 
 test('the only panel is the 2 mm print, with every hole and nothing on it', async () => {
-  const glb = readGlb(file('public/module-viewer/mcc.glb'));
+  const glb = readGlb(file(`public${mcc.model}`));
   assert.deepEqual(glb.json.nodes.map(node => node.name).filter(Boolean).sort(), ['carrier', 'knobs', 'nuts', 'panel']);
   assert.deepEqual(Object.keys(mcc.layers).sort(), ['carrier', 'knobs', 'nuts', 'panel']);
   const blank = await points(glb, 'panel');
@@ -100,4 +104,36 @@ test('the banks send the CCs of the stock firmware', () => {
 test('the case configurator draws MCC without lettering or lines', () => {
   assert.deepEqual(labels, []);
   assert.equal(PANEL_ART.mcc, undefined);
+});
+
+// Panel holes H5 and H6, and the depths in docs/assembly-geometry.json of the hardware
+const LED = { x: 6.1, y: 43, radius: 1.5, tip: 0.2 };
+const RETRY = { x: 5.8, y: 49.5, radius: 1, tip: -2.05 };
+
+test('USB Power has its LED in the upper hole and the recessed retry button in the lower one', async () => {
+  const board = await points(readGlb(file(`public${power.model}`)), 'board');
+  for (const { x, y, radius, tip } of [LED, RETRY]) {
+    // Nothing else on the board comes this close to the panel there
+    const front = board.filter(p => Math.hypot(p[0] - x, p[1] + y) < radius + 0.05 && p[2] > -2.6);
+    assert.ok(front.length > 20, `nothing in the hole at ${x}, ${y}`);
+    assert.ok(Math.abs(Math.max(...front.map(p => p[2])) - tip) < 0.03, `depth at ${y}: ${Math.max(...front.map(p => p[2]))}`);
+    for (const k of [0, 1]) {
+      const values = front.map(p => p[k]), middle = (Math.min(...values) + Math.max(...values)) / 2;
+      assert.ok(Math.abs(middle - [x, -y][k]) < 0.05, `centre at ${y}: ${middle}`);
+    }
+  }
+  assert.deepEqual(PANELS.power.holes.filter(h => h.kind === 'led').map(h => [h.x, h.y]), [[LED.x, LED.y]]);
+  assert.deepEqual(PANELS.power.holes.filter(h => h.kind === 'button').map(h => [h.x, h.y, h.recessed]), [[RETRY.x, RETRY.y, true]]);
+});
+
+test('the USB Power callouts name the LED and the retry button, and claim nothing about the LED', () => {
+  assert.deepEqual(power.callouts.map(({ id, name, layer }) => [id, name, layer]), [['led', 'LED', 'board'], ['retry', 'Retry', 'board']]);
+  power.callouts.forEach(({ near, far }, i) => {
+    const { x, y, radius } = [LED, RETRY][i];
+    const at = far.map((v, k) => near[k] + (near[k] - v) * 0.15);   // a little further along the arrow
+    assert.ok(Math.hypot(at[0] - x, at[1] - y) < radius, near.join());
+    assert.ok(near[2] > 0, 'in front of the panel');
+  });
+  assert.equal(power.callouts[0].detail, undefined);
+  assert.equal(power.banks, undefined);
 });

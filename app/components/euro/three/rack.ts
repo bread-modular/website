@@ -98,6 +98,7 @@ export function createRackKit(renderer: THREE.WebGLRenderer): RackKit {
     markBig: new THREE.BoxGeometry(1.1, 0.3, 4),
     led: lathe([[1.5, 0], [1.5, 0.5], [1.38, 1.1], [1.02, 1.62], [0.54, 1.92], [0, 2]], 20),
     button: lathe([[1.9, 0], [1.9, 0], [1.9, 2.2], [1.9, 2.2], [1.6, 2.5], [0, 2.5]], 28),
+    buttonRecessed: new THREE.CircleGeometry(1, 28),
     // M3 socket head screw
     screw: lathe([
       [2.75, 0], [2.75, 0], [2.75, 2.6], [2.5, 3], [2.5, 3], [1.45, 3], [1.45, 3], [1.45, 1.1], [1.45, 1.1], [0, 1.1],
@@ -156,7 +157,12 @@ export function createRackKit(renderer: THREE.WebGLRenderer): RackKit {
         group.add(knob);
         object.knobs.push(knob);
       } else if (hole.kind === 'led') {
-        object.leds.push(mesh(group, geo.led, mats.ledOff, x, -0.5, z));
+        const led = mesh(group, geo.led, mats.ledOff, x, module.id === 'power' ? -1.4 : -0.5, z);   // that one sits almost flush
+        // The one of the power module does not follow the music
+        if (module.id !== 'power') object.leds.push(led);
+      } else if (hole.kind === 'button' && hole.recessed) {
+        // The panel has no real holes: the end of the button lies in the drawn one
+        mesh(group, geo.buttonRecessed, mats.button, x, 0.05, z).rotation.x = -Math.PI / 2;
       } else if (hole.kind === 'button') {
         mesh(group, geo.button, mats.button, x, -0.3, z, true);
       } else if (hole.kind === 'screw') {

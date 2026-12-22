@@ -44,6 +44,9 @@ const PANELS = {
 
 // 3.2 mm holes that take a screw instead of an LED (panel coordinates)
 const EXTRA_SCREWS = { 'power': [[6.4, 22], [6.4, 106.5]], '4mix': [[25.33, 114], [65.97, 114]] };
+// LED and button of the power module: their holes are 3.6 and 3.2 mm, and the
+// button stays behind the panel (D10 and SW1 in its docs/mechanics.md)
+const EXTRA_KINDS = { 'power': [[6.1, 43, 'led'], [5.8, 49.5, 'button', true]] };
 // Labels on the boards that are not for the website
 const SKIP_LABELS = /MODULAR$|^V\d+$/;
 
@@ -94,8 +97,9 @@ function exportPanel(id, [folder, board]) {
       const d = num(drill[1]);
       const onRail = Math.abs(y - 3) < 0.5 || Math.abs(y - (PANEL_H - 3)) < 0.5;
       const extra = (EXTRA_SCREWS[id] ?? []).some(([sx, sy]) => sx === x && sy === y);
-      const kind = d >= 7 ? 'pot' : d >= 6 ? 'jack' : d >= 3.5 ? 'button' : onRail || extra ? 'screw' : 'led';
-      holes.push({ kind, x, y });
+      const [, , named, recessed] = (EXTRA_KINDS[id] ?? []).find(([hx, hy]) => hx === x && hy === y) ?? [];
+      const kind = named ? named : d >= 7 ? 'pot' : d >= 6 ? 'jack' : d >= 3.5 ? 'button' : onRail || extra ? 'screw' : 'led';
+      holes.push({ kind, x, y, ...(recessed && { recessed }) });
     }
   }
 

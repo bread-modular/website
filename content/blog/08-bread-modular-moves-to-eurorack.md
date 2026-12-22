@@ -3,7 +3,7 @@ title: Bread Modular Moves to Eurorack
 date: 2026-11-20
 author: Arunoda Susiripala
 summary: After almost two years with our own 3.3V format, Bread Modular is moving to Eurorack. We start with a 3D printable case, and everything stays open source.
-image: /images/euro/og-studio-case.jpg
+image: /images/euro/og-studio-case-v2.jpg
 ---
 
 We have been making modular synths for almost two years now. Along the way we tried some interesting ideas, like USB power and MIDI built into every module.

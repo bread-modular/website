@@ -162,9 +162,9 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
                 </button>
               ) : (
                 <span className={styles.callout}>
-                  <strong className={knob === undefined ? '' : styles.roomy}>{name}</strong>
+                  <strong className={knob === undefined ? undefined : styles.roomy}>{name}</strong>
                   {knob === undefined || !bank
-                    ? <small className={styles.roomy}>{detail}</small>
+                    ? detail && <small className={styles.roomy}>{detail}</small>
                     : <small><span className={styles.roomy}>Bank </span>{bank.name} · CC {bank.first + knob}</small>}
                 </span>
               )}

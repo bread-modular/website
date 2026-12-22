@@ -128,7 +128,7 @@ function arrows(curve, step) {
 
 async function build(name) {
   const view = VIEWS[name], scene = new THREE.Scene();
-  const [small, large] = await Promise.all([load('mcc'), load('multi-mix')]);
+  const [small, large] = await Promise.all([load('mcc-v2'), load('multi-mix')]);
   const place = (root, [x, y]) => {
     root.position.set(x, up(y), 0);
     scene.add(root);

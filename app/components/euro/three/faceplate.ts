@@ -7,6 +7,7 @@ import type { ArtLabel, Stroke } from '@/lib/euro/panel-art';
 type Ctx = CanvasRenderingContext2D;
 
 const HOLE_RADIUS = { jack: 3.1, pot: 3.6, led: 1.6, button: 2.1, screw: 1.6, usb: 0 };
+const RECESSED_HOLE = 1.6;   // of a button that is pressed with a thin tool
 const PEN_WIDTH = 0.44;
 
 // Small repeatable random generator, so a panel looks the same on every draw.
@@ -160,7 +161,7 @@ export function drawPanel(module: EuroModule, font: string, pxPerMm: number): HT
     }
     ctx.fillStyle = '#040404';
     ctx.beginPath();
-    ctx.arc(hole.x, hole.y, HOLE_RADIUS[hole.kind], 0, Math.PI * 2);
+    ctx.arc(hole.x, hole.y, hole.recessed ? RECESSED_HOLE : HOLE_RADIUS[hole.kind], 0, Math.PI * 2);
     ctx.fill();
   }
   return canvas;
