@@ -4,7 +4,7 @@
 // left corner of the panel front, x right, y up, z out of the panel.
 //
 //   npm i --no-save @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4
-//   node app/modules/viewer/export-assets.mjs <path to the hardware repo>
+//   node app/modules/viewer/export-assets.mjs <path to the hardware repo> [output directory] [slug ...]
 //
 // Needs kicad-cli 10 with the KiCad 3D library, and resvg. The hardware repo is
 // only read. Parts are CC-BY-SA-4.0 (with the KiCad design exception) or GPL-3
@@ -21,9 +21,9 @@ import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import * as THREE from 'three';
 
-const [repo, outDir = 'public/module-viewer'] = process.argv.slice(2);
+const [repo, outDir = 'public/module-viewer', ...only] = process.argv.slice(2);
 if (!repo) {
-  console.error('Usage: node export-assets.mjs <path to the hardware repo> [output directory]');
+  console.error('Usage: node export-assets.mjs <path to the hardware repo> [output directory] [slug ...]');
   process.exit(1);
 }
 const work = mkdtempSync(join(tmpdir(), 'module-viewer-'));
@@ -77,7 +77,20 @@ const PRODUCTS = {
     ],
     extras: multiMixExtras,
   },
+  'mcc': {
+    folder: 'mcc',
+    boards: [
+      { layer: 'panel', file: 'panels/front-pcb/mcc-panel', px: 24, mask: 'black', copper: 'silver', place: facing(100, 50, -PCB_T) },
+      { layer: 'carrier', file: 'hardware/mcc', px: 24, mask: 'green', copper: 'silver', place: facing(100, 50, -11.6 - PCB_T) },
+    ],
+    extras: mccExtras,
+  },
 };
+const unknown = only.filter(slug => !PRODUCTS[slug]);
+if (unknown.length) {
+  console.error(`Unknown module: ${unknown.join(', ')}. Choose from ${Object.keys(PRODUCTS).join(', ')}`);
+  process.exit(1);
+}
 
 const MASK = { green: { base: [9, 62, 38], copper: [20, 92, 56] }, black: { base: [17, 17, 18], copper: [24, 24, 25] } };
 const COPPER = { silver: [206, 208, 210] };
@@ -88,7 +101,7 @@ const SILK = [238, 238, 232];
 const kicad = (...args) => execFileSync('kicad-cli', ['pcb', 'export', ...args], { stdio: 'pipe' });
 
 function addStandIns(folder, text) {
-  const models = STAND_INS[folder];
+  const models = STAND_INS[folder] ?? {};
   return text.split(/^(?=\t\(footprint )/m).map(part => {
     const model = models[part.match(/"Reference" "([^"]+)"/)?.[1]];
     if (!model || part.includes('(model ')) return part;
@@ -117,9 +130,11 @@ const newLayer = () => ({ metal: new Bucket(), plastic: new Bucket() });
 
 const PLASTIC = { black: [0.012, 0.012, 0.013], white: [0.58, 0.565, 0.52], steelBlack: [0.02, 0.02, 0.023] };
 const STEEL = [0.62, 0.63, 0.65];
+const LED_RED = [0.42, 0.012, 0.01];
 
 // The STEP colours come without a finish: tell metal and plastic apart
-function classify([r, , b]) {
+function classify([r, g, b]) {
+  if (r > 0.4 && g < 0.1) return ['plastic', LED_RED];
   if (r > 0.5 && b < 0.3) return ['metal', [0.83, 0.6, 0.24]];                              // gold plated pins
   if (r > 0.5) return ['metal', r > 0.7 ? [0.8, 0.8, 0.78] : r > 0.62 ? [0.7, 0.7, 0.68] : [0.55, 0.56, 0.57]];
   if (r > 0.4) return ['plastic', [0.5, 0.48, 0.42]];                                        // pin 1 marks
@@ -151,9 +166,10 @@ async function addParts(layer, file, place, skip = []) {
   const mm = new THREE.Matrix4().makeScale(1000, 1000, 1000);
   doc.getRoot().listScenes()[0].traverse(node => {
     const mesh = node.getMesh();
-    if (!mesh || skip.includes(node.getParentNode()?.getName())) return;
+    const ref = node.getParentNode()?.getName() ?? '';
+    if (!mesh || skip.includes(ref)) return;
     // Resistors, capacitors and the insides of the connectors need no rounded corners
-    const error = /^(R|C|FB|J)\d/.test(node.getParentNode()?.getName() ?? '') ? 0.12 : 0.04;
+    const error = /^(R|C|FB|J)\d/.test(ref) ? 0.12 : 0.04;
     const byColor = new Map();
     for (const primitive of mesh.listPrimitives()) {
       if (primitive.getMode() !== 4) continue;
@@ -246,12 +262,31 @@ function usbPowerExtras(layers, folder) {
   }
 }
 
-function multiMixExtras(layers, folder) {
-  const { pots, jacks } = JSON.parse(readFileSync(join(folder, 'docs/geometry.json'), 'utf8'));
-  const nuts = layers.nuts = newLayer();
+const readGeometry = folder => JSON.parse(readFileSync(join(folder, 'docs/geometry.json'), 'utf8'));
+
+function addNuts(layer, jacks) {
   for (const { XY: [x, y] } of jacks) {
-    addLathe(nuts.metal, [[3.05, 0], [3.95, 0], [3.95, 0], [4, 0.25], [4, 1.7], [3.75, 2], [3.75, 2], [3.05, 2], [3.05, 2], [3.05, 0]], STEEL, at(x, y, 0), 36);
+    addLathe(layer.metal, [[3.05, 0], [3.95, 0], [3.95, 0], [4, 0.25], [4, 1.7], [3.75, 2], [3.75, 2], [3.05, 2], [3.05, 2], [3.05, 0]], STEEL, at(x, y, 0), 36);
   }
+}
+
+// Our printed knobs and the end of the pointer inlay in each, mm off the centre
+const KNOBS = { wide: 5.95, slim: 4.55, slimmer: 3.85 };
+const readKnob = width => readStl(join(repo, 'mechanical/knobs', width, `knob-${width}-h4.stl`), 0.05);
+
+function addKnob(layer, stl, reach, [x, y], i, white) {
+  const place = new THREE.Matrix4().makeRotationZ(Math.sin(i * 2.4) * 1.5).setPosition(x, -y, 1.2);
+  // Printed top down: turn it over, which puts the pointer pocket at the upper side
+  const over = new THREE.Matrix4().makeRotationX(Math.PI).setPosition(0, 0, 13.5);
+  layer.plastic.add(...stl, white ? PLASTIC.white : [0.022, 0.022, 0.024], place.clone().multiply(over));
+  const inlay = new THREE.ExtrudeGeometry(new THREE.Shape().absarc(0, 1.55, 0.78, Math.PI, 0).absarc(0, reach - 0.6, 0.78, 0, Math.PI), { depth: 0.55, bevelEnabled: false, curveSegments: 8 });
+  addGeometry(layer.plastic, inlay, white ? PLASTIC.black : PLASTIC.white, place.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, 12.95)));
+}
+
+function multiMixExtras(layers, folder) {
+  const { pots, jacks } = readGeometry(folder);
+  const nuts = layers.nuts = newLayer();
+  addNuts(nuts, jacks);
   for (const [x, y] of [[28.8, 114], [72.4, 114], [84.1, 13.75]]) addScrew(nuts, at(x, y, 0));
 
   // The model of the vertical USB-C socket is a plain block: give it its mouth
@@ -262,21 +297,37 @@ function multiMixExtras(layers, folder) {
   addGeometry(layers.mcu.plastic, slot(8.34, 2.56), [0.004, 0.004, 0.004], new THREE.Matrix4().makeTranslation(84.1, -21, 1.32));
   addGeometry(layers.mcu.plastic, slot(6.7, 0.7), [0.03, 0.03, 0.032], new THREE.Matrix4().makeTranslation(84.1, -21, 1.34));
 
-  // Our printed knobs: the wide one on the channel volumes, white as in the case preview
+  // The wide knob on the channel volumes, white as in the case preview
   const knobs = layers.knobs = newLayer();
-  const print = name => readStl(join(repo, 'mechanical/knobs', name, `knob-${name}-h4.stl`), 0.05);
-  const wide = print('wide'), small = print('slimmer');
-  pots.forEach(({ role, shaft_XY: [x, y] }, i) => {
+  const wide = readKnob('wide'), small = readKnob('slimmer');
+  pots.forEach(({ role, shaft_XY }, i) => {
     const big = role.includes('VOL');
-    const turn = Math.sin(i * 2.4) * 1.5;
-    const place = new THREE.Matrix4().makeRotationZ(turn).setPosition(x, -y, 1.2);
-    // Printed top down: turn it over, which puts the pointer pocket at the upper side
-    const over = new THREE.Matrix4().makeRotationX(Math.PI).setPosition(0, 0, 13.5);
-    knobs.plastic.add(...(big ? wide : small), big ? PLASTIC.white : [0.022, 0.022, 0.024], place.clone().multiply(over));
-    const reach = big ? 5.2 : 3.1, start = 0.75;
-    const inlay = new THREE.ExtrudeGeometry(new THREE.Shape().absarc(0, start + 0.8, 0.78, Math.PI, 0).absarc(0, start + reach - 0.6, 0.78, 0, Math.PI), { depth: 0.55, bevelEnabled: false, curveSegments: 8 });
-    addGeometry(knobs.plastic, inlay, big ? PLASTIC.black : PLASTIC.white, place.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, 12.95)));
+    addKnob(knobs, big ? wide : small, big ? KNOBS.wide : KNOBS.slimmer, shaft_XY, i, big);
   });
+}
+
+function mccExtras(layers, folder) {
+  const { pots, jacks, leds, button, stack_Z_mm: stack } = readGeometry(folder);
+  const { carrier } = layers;
+  addNuts(layers.nuts = newLayer(), jacks);
+  const knobs = layers.knobs = newLayer();
+  const slim = readKnob('slim');
+  pots.forEach(({ shaft_XY }, i) => addKnob(knobs, slim, KNOBS.slim, shaft_XY, i, false));
+
+  // The printed cap of the button: the plunger stays on the switch, the head goes on from the front
+  const cap = part => readStl(join(repo, 'mechanical/button-cap/print', `${part}.stl`), 0.02);
+  const [x, y] = button.XY;
+  carrier.plastic.add(...cap('button-plunger'), PLASTIC.white, new THREE.Matrix4().makeTranslation(x, -y, 4.5 - 11.6));
+  knobs.plastic.add(...cap('button-head-wide'), PLASTIC.white, new THREE.Matrix4().makeRotationX(Math.PI).setPosition(x, -y, 4.4));
+
+  // The LEDs stand off the board, their domes flush with the panel, which leaves
+  // the legs of the model too short: give them their full length
+  const top = stack.led_body_bottom + 0.2, bottom = -PCB_T - 0.9;
+  for (const { XY: [ledX, ledY] } of leds) {
+    for (const side of [-1.27, 1.27]) {
+      addGeometry(carrier.metal, new THREE.BoxGeometry(0.5, 0.5, top - bottom), STEEL, new THREE.Matrix4().makeTranslation(ledX, -ledY + side, (top + bottom) / 2 - 11.6));
+    }
+  }
 }
 
 // ---- Board: outline with its holes, textured from the board layers ----
@@ -344,6 +395,7 @@ async function boardFaces(file, place) {
 // ---- Put it together ----
 
 for (const [slug, product] of Object.entries(PRODUCTS)) {
+  if (only.length && !only.includes(slug)) continue;
   const source = join(repo, 'modules', product.folder);
   const folder = join(work, product.folder);
   for (const dir of ['hardware', 'panels', 'docs']) cpSync(join(source, dir), join(folder, dir), { recursive: true });
