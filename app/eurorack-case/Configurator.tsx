@@ -225,7 +225,6 @@ export default function Configurator({ initial }: Props) {
                 {layout.stands.length === 1 && (
                   <p className={styles.groupNote}>The {layout.name} case only goes on the screw-on stand. The quick-release stand is made for two rows.</p>
                 )}
-                {stand.prototype && <p className={styles.prototype}><strong>Prototype</strong> {prototypeNote}</p>}
               </fieldset>
             )}
 
