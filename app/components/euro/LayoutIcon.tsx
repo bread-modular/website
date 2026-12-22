@@ -1,9 +1,11 @@
 import type { LayoutId } from '@/lib/euro/case';
 
 // Small plan of a case layout, seen from the front edge of the desk. Rows on
-// the stand (tilted at 60 degrees) are drawn shorter and shaded.
+// the stand (leaning back) are drawn shorter and shaded. The docked cases show
+// their dock between them.
 const ROWS: Record<LayoutId, { cases: number; tilted: boolean }[]> = {
   single: [{ cases: 1, tilted: false }],
+  docked: [{ cases: 1, tilted: false }, { cases: 1, tilted: false }],
   double: [{ cases: 2, tilted: false }],
   angled: [{ cases: 1, tilted: true }, { cases: 1, tilted: false }],
   'double-tier': [{ cases: 2, tilted: true }, { cases: 2, tilted: false }],
@@ -36,6 +38,7 @@ export default function LayoutIcon({ id, className }: Props) {
           fillOpacity={0.16}
         />
       )))}
+      {id === 'docked' && [27, 37].map(x => <path key={x} d={`M${x} ${start + 10}v4`} strokeWidth={2.6} />)}
     </svg>
   );
 }

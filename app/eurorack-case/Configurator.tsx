@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import {
-  CASE_COLORS, CASE_COVERS, CASE_LAYOUTS,
-  caseConfigToQuery, formatBytes, getCaseBom, getCaseHardware, getCaseSummary,
-  normalizeCaseConfig,
-  type CaseConfig, type CoverId,
+  CASE_COLORS, CASE_COVERS, CASE_LAYOUTS, CASE_STANDS,
+  cableHoldersFor, caseConfigToQuery, formatBytes, getCaseBom, getCaseFitTests, getCaseHardware, getCaseStand, getCaseSummary,
+  getPrototypeNote, normalizeCaseConfig,
+  type BomLine, type CaseConfig, type CoverId,
 } from '@/lib/euro/case';
 import { casePrintList, getCaseSteps } from '@/lib/euro/case-guide';
 import LayoutIcon from '@/app/components/euro/LayoutIcon';
+import StandIcon from '@/app/components/euro/StandIcon';
 import CaseViewer from './CaseViewer';
 import type { CaseView } from './scene';
 import { createZip } from './zip';
@@ -46,6 +47,38 @@ function listNames(names: string[]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names.join('');
 }
 
+const LAYOUT_GROUPS = [
+  { title: 'Flat on the desk', layouts: CASE_LAYOUTS.filter(option => !option.tilted) },
+  { title: 'Leaning back on a stand', layouts: CASE_LAYOUTS.filter(option => option.tilted) },
+];
+
+function PartsTable({ lines }: { lines: BomLine[] }) {
+  return (
+    <div className={styles.tableWrap}>
+      <table className={styles.table}>
+        <thead>
+          <tr><th>Print</th><th>Part</th><th>STL file</th></tr>
+        </thead>
+        <tbody>
+          {lines.map(line => (
+            <tr key={line.id}>
+              <td className={styles.qty}>{line.qty}×</td>
+              <td>
+                {line.name}{' '}
+                {line.note && <small>{line.note}</small>}
+              </td>
+              <td>
+                <a href={line.url} download>{line.file}</a>{' '}
+                <small>{formatBytes(line.bytes)}</small>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 interface Props {
   initial: CaseConfig;   // from the page address, so the first HTML already shows this case
 }
@@ -67,6 +100,12 @@ export default function Configurator({ initial }: Props) {
   const bom = getCaseBom(config);
   const summary = getCaseSummary(config);
   const hardware = getCaseHardware(config);
+  const stand = getCaseStand(config);
+  const canHoldCables = cableHoldersFor(config) > 0;
+  const prototypeNote = getPrototypeNote(config);
+  const fitTests = getCaseFitTests(config);
+  const docked = config.layout === 'docked';
+  const firstCover = layout.tilted ? 3 : 2;   // number of the first option after the layout and the stand
   const steps = useMemo(() => getCaseSteps(config), [config]);
   const stepIndex = steps.findIndex(s => s.id === stepId);
   const step = stepIndex < 0 ? null : steps[stepIndex];
@@ -74,7 +113,7 @@ export default function Configurator({ initial }: Props) {
   // The preview shows the finished case, or the case as it is at the chosen step
   const view = useMemo<CaseView>(() => (
     step
-      ? { modules: step.show.includes('modules'), show: step.show, focus: step.focus, arrange: step.arrange }
+      ? { modules: step.show.includes('modules'), show: step.show, focus: step.focus, arrange: step.arrange, second: step.second }
       : { modules: showModules, show: null, focus: [], arrange: 'built' }
   ), [step, showModules]);
 
@@ -88,11 +127,12 @@ export default function Configurator({ initial }: Props) {
   async function downloadZip() {
     setDownload('working');
     try {
-      const folder = `bread-modular-case-${config.layout}`;
-      const files = await Promise.all(bom.map(async line => {
+      const folder = `bread-modular-case-${config.layout}${config.stand === 'quick' ? '-quick-release' : ''}`;
+      const prints = [...bom.map(line => ({ line, path: folder })), ...fitTests.map(line => ({ line, path: `${folder}/fit-test` }))];
+      const files = await Promise.all(prints.map(async ({ line, path }) => {
         const response = await fetch(line.url);
         if (!response.ok) throw new Error(`Could not load ${line.file}`);
-        return { name: `${folder}/${line.qty}x-${line.file}`, data: new Uint8Array(await response.arrayBuffer()) };
+        return { name: `${path}/${line.qty}x-${line.file}`, data: new Uint8Array(await response.arrayBuffer()) };
       }));
       const list = new TextEncoder().encode(casePrintList(config, window.location.origin));
       const url = URL.createObjectURL(createZip([{ name: `${folder}/PRINT-LIST.txt`, data: list }, ...files]));
@@ -107,7 +147,7 @@ export default function Configurator({ initial }: Props) {
     }
   }
 
-  const downloadLabel = download === 'working' ? 'Preparing files…' : `Download STL files (${formatBytes(summary.bytes)})`;
+  const downloadLabel = download === 'working' ? 'Preparing files…' : `Download STL files (${formatBytes(summary.bytes + fitTests.reduce((sum, line) => sum + line.bytes, 0))})`;
 
   return (
     <div className={styles.configurator}>
@@ -136,30 +176,62 @@ export default function Configurator({ initial }: Props) {
           <div className={styles.options}>
             <fieldset className={styles.group}>
               <legend><span>1</span> Layout</legend>
-              <div className={styles.layoutGrid}>
-                {CASE_LAYOUTS.map(option => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className={option.id === config.layout ? styles.optionActive : styles.option}
-                    aria-pressed={option.id === config.layout}
-                    onClick={() => { setStepId(null); change({ layout: option.id }); }}
-                  >
-                    <LayoutIcon id={option.id} className={styles.layoutIcon} />
-                    <strong>{option.name}</strong>{' '}
-                    <small>{option.tagline}</small>
-                  </button>
-                ))}
-              </div>
+              {LAYOUT_GROUPS.map(({ title, layouts }) => (
+                <div key={title} className={styles.layoutGroup} role="group" aria-label={title}>
+                  <p>{title}</p>
+                  <div className={layouts.length === 4 ? styles.layoutGridFour : styles.layoutGrid}>
+                    {layouts.map(option => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        className={option.id === config.layout ? styles.optionActive : styles.option}
+                        aria-pressed={option.id === config.layout}
+                        onClick={() => { setStepId(null); change({ layout: option.id }); }}
+                      >
+                        <LayoutIcon id={option.id} className={styles.layoutIcon} />
+                        <strong>{option.name}</strong>{' '}
+                        <small>{option.tagline}</small>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
               <p className={styles.groupNote}>
                 {layout.description}
                 {layout.braces > 0 && ' A top brace over the middle frame ties the cases together.'}
               </p>
+              {docked && <p className={styles.prototype}><strong>Prototype</strong> {prototypeNote}</p>}
             </fieldset>
+
+            {stand && (
+              <fieldset className={styles.group}>
+                <legend><span>2</span> Side stand</legend>
+                <div className={styles.standGrid}>
+                  {CASE_STANDS.filter(option => layout.stands.includes(option.id)).map(option => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={`${option.id === stand.id ? styles.optionActive : styles.option} ${styles.standOption}`}
+                      aria-pressed={option.id === stand.id}
+                      onClick={() => { setStepId(null); change({ stand: option.id }); }}
+                    >
+                      <StandIcon stand={option} className={styles.standIcon} />
+                      <strong>{option.name}</strong>{' '}
+                      <span className={styles.standFacts}>{option.tilt}° · {option.gap} mm gap</span>{' '}
+                      <small>{option.description}</small>
+                    </button>
+                  ))}
+                </div>
+                {layout.stands.length === 1 && (
+                  <p className={styles.groupNote}>The {layout.name} case only goes on the screw-on stand. The quick-release stand is made for two rows.</p>
+                )}
+                {stand.prototype && <p className={styles.prototype}><strong>Prototype</strong> {prototypeNote}</p>}
+              </fieldset>
+            )}
 
             {(['front', 'back'] as const).map((side, i) => (
               <fieldset key={side} className={styles.group}>
-                <legend><span>{i + 2}</span> {side === 'front' ? 'Front cover' : 'Back cover'}</legend>
+                <legend><span>{firstCover + i}</span> {side === 'front' ? 'Front cover' : 'Back cover'}</legend>
                 <div className={styles.coverGrid}>
                   {CASE_COVERS.map(cover => (
                     <button
@@ -174,18 +246,31 @@ export default function Configurator({ initial }: Props) {
                     </button>
                   ))}
                 </div>
+                {docked && (
+                  <p className={styles.groupNote}>
+                    {side === 'front'
+                      ? 'For the front case. Its back is the dock receiver.'
+                      : 'For the rear case. Its front is the dock slider.'}
+                  </p>
+                )}
               </fieldset>
             ))}
 
             <fieldset className={styles.group}>
-              <legend><span>4</span> Extras</legend>
-              <label className={layout.cableHolders ? styles.toggle : styles.toggleDisabled}>
-                <input type="checkbox" checked={config.cable} disabled={!layout.cableHolders} onChange={e => change({ cable: e.target.checked })} />
+              <legend><span>{firstCover + 2}</span> Extras</legend>
+              <label className={canHoldCables ? styles.toggle : styles.toggleDisabled}>
+                <input type="checkbox" checked={config.cable} disabled={!canHoldCables} onChange={e => change({ cable: e.target.checked })} />
                 <span>
                   <strong>Cable holder</strong>{' '}
-                  <small>A clip-on comb for patch cables on the tilted row. For every layout on the stand.</small>
+                  <small>A clip-on comb for patch cables on the tilted row. For every layout on the screw-on stand.</small>
                 </span>
               </label>
+              {layout.cableHolders > 0 && !canHoldCables && (
+                <p className={styles.groupNote}>
+                  Not available with the quick-release stand. The comb is made for a case tilted at 60 degrees, and
+                  would sit at the wrong angle at 70. Pick the screw-on stand to add it.
+                </p>
+              )}
               {!layout.cableHolders && (
                 <p className={styles.groupNote}>
                   Not available for the {layout.name} case. The comb is made for a case tilted at 60 degrees,
@@ -196,7 +281,7 @@ export default function Configurator({ initial }: Props) {
             </fieldset>
 
             <fieldset className={styles.group}>
-              <legend><span>5</span> Preview</legend>
+              <legend><span>{firstCover + 3}</span> Preview</legend>
               <div className={styles.colorRow}>
                 {CASE_COLORS.map(color => (
                   <button
@@ -223,7 +308,9 @@ export default function Configurator({ initial }: Props) {
             <p className={ui.eyebrow}>Your case</p>
             <h2 id="print-list">{layout.name} · {layout.hp} HP</h2>
             <p className={styles.resultMeta}>
-              {layout.cases} {layout.cases === 1 ? 'case' : 'cases'} · {summary.prints} parts to print · {summary.files} different files
+              {layout.cases} {layout.cases === 1 ? 'case' : 'cases'} ·{' '}
+              {stand && layout.stands.length > 1 && `${stand.name} stand · `}
+              {summary.prints} parts to print · {summary.files} different files
             </p>
             <div className={styles.resultActions}>
               <button type="button" className={ui.button} onClick={downloadZip} disabled={download === 'working'}>
@@ -232,30 +319,17 @@ export default function Configurator({ initial }: Props) {
               {download === 'error' && <p className={styles.error} role="alert">Download failed. Try again, or use the links below.</p>}
             </div>
 
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr><th>Print</th><th>Part</th><th>STL file</th></tr>
-                </thead>
-                <tbody>
-                  {bom.map(line => (
-                    <tr key={line.id}>
-                      <td className={styles.qty}>{line.qty}×</td>
-                      <td>
-                        {line.name}{' '}
-                        {line.note && <small>{line.note}</small>}
-                      </td>
-                      <td>
-                        <a href={line.url} download>{line.file}</a>{' '}
-                        <small>{formatBytes(line.bytes)}</small>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {fitTests.length > 0 && (
+              <>
+                <h3 className={styles.listTitle}>Print these fit tests first</h3>
+                <p className={styles.listNote}>Small test pieces, in their own folder of the download. They are not part of the case.</p>
+                <PartsTable lines={fitTests} />
+                <h3 className={styles.listTitle}>Parts of the case</h3>
+              </>
+            )}
+            <PartsTable lines={bom} />
 
-            <h3 className={styles.hardwareTitle}>Hardware you also need</h3>
+            <h3 className={styles.listTitle}>Hardware you also need</h3>
             <ul className={styles.hardware}>
               {hardware.map(line => (
                 <li key={line.item + line.use}>

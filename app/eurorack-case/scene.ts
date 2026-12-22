@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { CASE_COLORS, caseConfigToQuery, normalizeCaseConfig, type CaseArrange, type CaseConfig, type CaseTag } from '@/lib/euro/case';
+import { CASE_COLORS, caseConfigToQuery, normalizeCaseConfig, type CaseArrange, type CaseConfig, type CaseSecondRow, type CaseTag } from '@/lib/euro/case';
 import { createCaseKit, type CaseModel } from '@/app/components/euro/three/case';
 import { createRackKit, disposeRow, type RackRow } from '@/app/components/euro/three/rack';
 import { createStage, loadPenFont } from '@/app/components/euro/three/stage';
@@ -16,6 +16,7 @@ export interface CaseView {
   show: CaseTag[] | null;
   focus: CaseTag[];
   arrange: CaseArrange;
+  second?: CaseSecondRow;   // where the second row is, if it is not simply in its place
 }
 
 export interface CaseScene {

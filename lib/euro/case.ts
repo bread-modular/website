@@ -4,12 +4,14 @@
 
 export const STL_BASE = '/case/stl';
 
-export type LayoutId = 'single' | 'double' | 'angled' | 'double-tier' | 'quad' | 'studio';
+export type LayoutId = 'single' | 'docked' | 'double' | 'angled' | 'double-tier' | 'quad' | 'studio';
+export type StandId = 'bolt' | 'quick';
 export type CoverId = 'solid' | 'grill' | 'honeycomb' | 'diamonds' | 'louvres' | 'perforated';
 export type ColorId = 'black' | 'graphite' | 'white' | 'orange' | 'blue' | 'green';
 
 export interface CaseConfig {
   layout: LayoutId;
+  stand: StandId;   // side stand of a tilted layout; 'bolt' where there is nothing to choose
   front: CoverId;
   back: CoverId;
   cable: boolean;
@@ -19,7 +21,7 @@ export interface CaseConfig {
 // What the 3D preview can show or highlight on its own: printed parts by role,
 // the hardware, and the modules.
 export type CaseTag =
-  | 'side' | 'middle' | 'rail' | 'cover' | 'bottom' | 'stand' | 'brace' | 'cable-cover' | 'cable-comb'
+  | 'side' | 'middle' | 'rail' | 'cover' | 'dock' | 'bottom' | 'stand' | 'cleat' | 'thumbscrew' | 'brace' | 'cable-cover' | 'cable-comb'
   | 'spacer-top' | 'spacer-end' | 'spacer-bottom' | 'spacer-stand'
   | 'screw-rail' | 'screw-bottom' | 'screw-stand'
   | 'bus' | 'modules';
@@ -27,6 +29,10 @@ export type CaseTag =
 // How the 3D preview lays the parts out: the built case, the printed parts on
 // print beds, parts on the table before they are joined, or the hardware to order.
 export type CaseArrange = 'built' | 'beds' | 'table' | 'hardware';
+
+// Where the preview has the second row of a case that comes apart (docked, or on
+// the quick-release stand): away from its place, or sliding into it.
+export type CaseSecondRow = 'apart' | 'join';
 
 export interface CaseLayout {
   id: LayoutId;
@@ -36,42 +42,69 @@ export interface CaseLayout {
   cases: number;
   hp: number;
   rows: number;         // rail rows: a row is one or two cases wide
-  tilted: boolean;      // has a row at 60 degrees on the stand plates
+  tilted: boolean;      // has a row that leans back on the side stand
+  stands: StandId[];    // side stands it can take, the default first
+  prototype?: boolean;  // checked in CAD only, not test-printed yet
   braces: number;       // top braces it needs: one over every middle frame, wherever two cases sit side by side
-  covers: number;       // front covers, and as many back covers: the two rows of a fused set have none between them
-  cableHolders: number; // cable holders it can take (0 = not available)
+  covers: number;       // front covers, and as many back covers: the two rows of a fused set have none between them, docked cases have the dock there
+  cableHolders: number; // cable holders it can take on the bolt-on stand (0 = not available)
 }
 
 export const CASE_LAYOUTS: CaseLayout[] = [
   {
     id: 'single', name: 'Single', tagline: '1 case · 42 HP',
     description: 'One 42 HP skiff. Two side panels, two rails, a bottom plate and two slide-in covers.',
-    cases: 1, hp: 42, rows: 1, tilted: false, braces: 0, covers: 1, cableHolders: 0,
+    cases: 1, hp: 42, rows: 1, tilted: false, stands: [], braces: 0, covers: 1, cableHolders: 0,
+  },
+  {
+    id: 'docked', name: 'Docked', tagline: '2 cases · 84 HP',
+    description: 'Two complete Single cases flat on the desk, one behind the other. Two dock covers slide into each other and hold them 8 mm apart. Lift the rear case to separate them.',
+    cases: 2, hp: 84, rows: 2, tilted: false, stands: [], prototype: true, braces: 0, covers: 1, cableHolders: 0,
   },
   {
     id: 'double', name: 'Double', tagline: '2 cases · 84 HP',
     description: 'Two cases side by side. One shared middle frame replaces the two inner side panels.',
-    cases: 2, hp: 84, rows: 1, tilted: false, braces: 1, covers: 2, cableHolders: 0,
+    cases: 2, hp: 84, rows: 1, tilted: false, stands: [], braces: 1, covers: 2, cableHolders: 0,
   },
   {
     id: 'angled', name: 'Two tier', tagline: '2 cases · 84 HP',
-    description: 'One case flat and one behind it at 60 degrees, held by two bolt-on stand plates.',
-    cases: 2, hp: 84, rows: 2, tilted: true, braces: 0, covers: 2, cableHolders: 1,
+    description: 'One case flat and one leaning back behind it on two side stands: screwed on at 60 degrees, or quick release at 70 degrees.',
+    cases: 2, hp: 84, rows: 2, tilted: true, stands: ['bolt', 'quick'], braces: 0, covers: 2, cableHolders: 1,
   },
   {
     id: 'double-tier', name: 'Double two tier', tagline: '4 cases · 168 HP',
-    description: 'Two Double cases on the stand plates: one flat on the desk and one behind it at 60 degrees.',
-    cases: 4, hp: 168, rows: 2, tilted: true, braces: 2, covers: 4, cableHolders: 2,
+    description: 'Two Double cases: one flat on the desk and one leaning back behind it on two side stands. Screwed on at 60 degrees, or quick release at 70 degrees.',
+    cases: 4, hp: 168, rows: 2, tilted: true, stands: ['bolt', 'quick'], braces: 2, covers: 4, cableHolders: 2,
   },
   {
     id: 'quad', name: 'Quad', tagline: '4 cases · 168 HP',
     description: 'Four cases, two by two in one plane. The side panels and the middle frame are fused end to end, and the inside is open from the front row to the rear row.',
-    cases: 4, hp: 168, rows: 2, tilted: false, braces: 2, covers: 2, cableHolders: 0,
+    cases: 4, hp: 168, rows: 2, tilted: false, stands: [], braces: 2, covers: 2, cableHolders: 0,
   },
   {
     id: 'studio', name: 'Studio', tagline: '6 cases · 252 HP',
-    description: 'A double row flat on the desk with a quad set behind it at 60 degrees, on the stand plates.',
-    cases: 6, hp: 252, rows: 3, tilted: true, braces: 3, covers: 4, cableHolders: 2,
+    description: 'A double row flat on the desk with a quad set behind it at 60 degrees, on the screw-on side stands.',
+    cases: 6, hp: 252, rows: 3, tilted: true, stands: ['bolt'], braces: 3, covers: 4, cableHolders: 2,
+  },
+];
+
+export interface CaseStand {
+  id: StandId;
+  name: string;
+  tilt: number;         // degrees the upper row leans back
+  gap: number;          // mm of clear space between the two rows
+  description: string;
+  prototype?: boolean;
+}
+
+export const CASE_STANDS: CaseStand[] = [
+  {
+    id: 'bolt', name: 'Screw-on', tilt: 60, gap: 19,
+    description: 'Two plates fixed with 16 screws. For a case that stays on the desk.',
+  },
+  {
+    id: 'quick', name: 'Quick release', tilt: 70, gap: 51, prototype: true,
+    description: 'Plates slide on and lock by hand. Comes apart without tools, for a case you take with you.',
   },
 ];
 
@@ -96,6 +129,7 @@ export const CASE_COLORS: { id: ColorId; name: string; hex: string }[] = [
 
 export const DEFAULT_CASE_CONFIG: CaseConfig = {
   layout: 'single',
+  stand: 'bolt',
   front: 'honeycomb',
   back: 'solid',
   cable: false,
@@ -127,6 +161,17 @@ const PARTS = {
   'top-brace-6hp': { name: 'Top brace', bytes: 2883084 },
   'cable-holder-cover': { name: 'Cable holder cover', bytes: 17484 },
   'cable-holder-comb-60': { name: 'Cable holder comb', bytes: 251884 },
+  'dock-receiver-cover': { name: 'Dock cover, receiver', bytes: 91484 },
+  'dock-slider-cover': { name: 'Dock cover, slider', bytes: 55684 },
+  'quick-stand-left': { name: 'Quick-release plate, left', bytes: 707384 },
+  'quick-stand-right': { name: 'Quick-release plate, right', bytes: 707384 },
+  'quick-cleat': { name: 'Cleat', bytes: 256984 },
+  'quick-thumbscrew': { name: 'Thumbscrew', bytes: 524384 },
+  // Small test pieces to print before the real parts
+  'dock-fit-receiver': { name: 'Dock fit test, receiver', bytes: 46084 },
+  'dock-fit-slider': { name: 'Dock fit test, slider', bytes: 28184 },
+  'quick-fit-cleat': { name: 'Stand fit test, cleat', bytes: 50184 },
+  'quick-fit-channel': { name: 'Stand fit test, channel', bytes: 291184 },
 } satisfies Record<string, PartFile>;
 
 export type PartId = keyof typeof PARTS;
@@ -145,6 +190,26 @@ export function getCaseLayout(id: LayoutId): CaseLayout {
   return CASE_LAYOUTS.find(l => l.id === id) ?? CASE_LAYOUTS[0];
 }
 
+// The side stand of a case, or null when it lies flat
+export function getCaseStand(config: CaseConfig): CaseStand | null {
+  const layout = getCaseLayout(config.layout);
+  if (!layout.stands.length) return null;
+  const id = layout.stands.includes(config.stand) ? config.stand : layout.stands[0];
+  return CASE_STANDS.find(stand => stand.id === id)!;
+}
+
+// Cable holders a case can take. The comb is made for a back cover at 60 degrees:
+// on the 70 degree stand it would sit at the wrong angle.
+export function cableHoldersFor(config: CaseConfig): number {
+  return getCaseStand(config)?.id === 'bolt' ? getCaseLayout(config.layout).cableHolders : 0;
+}
+
+// The part of the case that is checked in CAD but not test-printed yet
+export function getPrototypePart(config: CaseConfig): 'dock' | 'stand' | null {
+  if (getCaseLayout(config.layout).prototype) return 'dock';
+  return getCaseStand(config)?.prototype ? 'stand' : null;
+}
+
 function pick<T extends string>(value: string | null | undefined, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
@@ -156,6 +221,7 @@ export function parseCaseConfig(params: URLSearchParams): CaseConfig {
   const d = DEFAULT_CASE_CONFIG;
   const config: CaseConfig = {
     layout: pick(params.get('layout'), CASE_LAYOUTS.map(l => l.id), d.layout),
+    stand: pick(params.get('stand'), CASE_STANDS.map(s => s.id), d.stand),
     front: pick(params.get('front'), CASE_COVERS.map(c => c.id), d.front),
     back: pick(params.get('back'), CASE_COVERS.map(c => c.id), d.back),
     cable: params.get('cable') === '1',
@@ -165,15 +231,16 @@ export function parseCaseConfig(params: URLSearchParams): CaseConfig {
 }
 
 export function normalizeCaseConfig(config: CaseConfig): CaseConfig {
-  const layout = getCaseLayout(config.layout);
   return {
     ...config,
-    cable: config.cable && layout.cableHolders > 0,
+    stand: getCaseStand(config)?.id ?? DEFAULT_CASE_CONFIG.stand,
+    cable: config.cable && cableHoldersFor(config) > 0,
   };
 }
 
 export function caseConfigToQuery(config: CaseConfig): string {
   const params = new URLSearchParams({ layout: config.layout, front: config.front, back: config.back });
+  if (config.stand !== DEFAULT_CASE_CONFIG.stand) params.set('stand', config.stand);
   if (config.cable) params.set('cable', '1');
   if (config.color !== DEFAULT_CASE_CONFIG.color) params.set('color', config.color);
   return params.toString();
@@ -198,7 +265,7 @@ export function getCaseBom(input: CaseConfig): BomLine[] {
     add('side-panel-left', 1);
     add('side-panel-right', 1);
     add('middle-frame', 1, 'Replaces the two inner side panels');
-  } else if (config.layout === 'angled') {
+  } else if (config.layout === 'docked' || config.layout === 'angled') {
     add('side-panel-left', 2);
     add('side-panel-right', 2);
   } else if (config.layout === 'double-tier') {
@@ -221,11 +288,20 @@ export function getCaseBom(input: CaseConfig): BomLine[] {
   add('rail', layout.cases * 2, 'Front and back rail are the same part');
   add('bottom-plate', layout.cases);
 
-  const holders = config.cable ? layout.cableHolders : 0;
+  const holders = config.cable ? cableHoldersFor(config) : 0;
   add(`cover-${config.front}`, layout.covers);
   add(`cover-${config.back}`, layout.covers - holders);
+  if (config.layout === 'docked') {
+    add('dock-receiver-cover', 1, 'Back cover of the front case');
+    add('dock-slider-cover', 1, 'Front cover of the rear case');
+  }
 
-  if (layout.tilted) {
+  if (config.stand === 'quick') {
+    add('quick-stand-left', 1);
+    add('quick-stand-right', 1);
+    add('quick-cleat', 4, 'Stay on the cases, one on every outer side');
+    add('quick-thumbscrew', 4, 'Lock the plates to the cleats');
+  } else if (layout.tilted) {
     add('joiner-left', 1);
     add('joiner-right', 1);
   }
@@ -235,25 +311,42 @@ export function getCaseBom(input: CaseConfig): BomLine[] {
     add('cable-holder-comb-60', holders, 'Clips into the cover, no screws');
   }
 
-  return [...qty.entries()].map(([id, n]) => ({
-    id,
-    name: PARTS[id].name,
-    qty: n,
-    file: `${id}.stl`,
-    url: `${STL_BASE}/${id}.stl`,
-    bytes: PARTS[id].bytes,
-    note: notes.get(id),
-  }));
+  return [...qty.entries()].map(([id, n]) => bomLine(id, n, notes.get(id)));
+}
+
+function bomLine(id: PartId, qty: number, note?: string): BomLine {
+  return { id, name: PARTS[id].name, qty, file: `${id}.stl`, url: `${STL_BASE}/${id}.stl`, bytes: PARTS[id].bytes, note };
+}
+
+// Test pieces to print before the real parts. They are no part of the case.
+export function getCaseFitTests(config: CaseConfig): BomLine[] {
+  switch (getPrototypePart(config)) {
+    case 'dock': return [bomLine('dock-fit-receiver', 1), bomLine('dock-fit-slider', 1)];
+    case 'stand': return [bomLine('quick-fit-cleat', 1), bomLine('quick-fit-channel', 1, 'Test it with one of the four thumbscrews')];
+    default: return [];
+  }
+}
+
+// What to know before printing a part that is not test-printed yet
+export function getPrototypeNote(config: CaseConfig): string | null {
+  switch (getPrototypePart(config)) {
+    case 'dock':
+      return 'The dock is checked in CAD, but not test-printed or load-rated. Print the two fit tests first. Both cases must stand on the desk: never lift, hang or stack them by the dock.';
+    case 'stand':
+      return 'The quick-release stand is checked in CAD, but not test-printed or load-rated. Print the two fit tests and one thumbscrew first. It is for a desk: never carry the joined cases by the plates.';
+    default: return null;
+  }
 }
 
 export interface HardwareLine {
   qty: number | null;   // null: as many as you need
   item: string;
   use: string;
-  kind: 'spacer' | 'screw' | 'foot' | 'glue';
+  kind: 'spacer' | 'screw' | 'nut' | 'foot' | 'glue';
   label: string;        // short name and what to look for, for the 3D preview
   detail: string;
   length?: number;      // screws: mm under the head
+  optional?: boolean;
 }
 
 export const RAIL_SOCKETS = 21;   // module screw positions per rail, one every 2 HP
@@ -261,7 +354,7 @@ export const RAIL_SOCKETS = 21;   // module screw positions per rail, one every 
 // Bottom plates that stand on the desk: on a tilted layout only the lower row does.
 export function groundPlates(layout: CaseLayout): number {
   if (!layout.tilted) return layout.cases;
-  return layout.id === 'angled' ? 1 : 2;
+  return layout.cases / layout.rows;
 }
 
 // Screws, spacers and feet for a configuration. The counts follow the case
@@ -275,6 +368,8 @@ export function getCaseHardware(input: CaseConfig): HardwareLine[] {
   const stand = layout.tilted ? 16 : 0;
   const braces = layout.braces;
   const plates = groundPlates(layout);
+  const quick = config.stand === 'quick';
+  const standUse = quick ? 'for the cleats' : 'for the stand plates';
 
   const lines: HardwareLine[] = [
     {
@@ -283,21 +378,22 @@ export function getCaseHardware(input: CaseConfig): HardwareLine[] {
       use: [
         `${railEnds} in the rail ends`,
         `${bottom} in the bottom sockets`,
-        stand ? `${stand} in the stand plate sockets` : '',
+        stand ? `${stand} in the side stand sockets` : '',
       ].filter(Boolean).join(', ') + '.',
       kind: 'spacer', label: 'M3x10 spacer', detail: 'Hex, 5.5 mm wide',
     },
     {
       // One screw size for the whole case keeps the order simple
       qty: railEnds + bottom + stand + braces * 12,
-      item: 'M3 x 8 mm screw',
+      // The quick-release plates slide past the screw heads, and the cleats have deep holes for them
+      item: quick ? 'M3 x 8 mm socket head screw' : 'M3 x 8 mm screw',
       use: [
         `${railEnds} for the rail ends`,
         `${bottom} for the bottom plates`,
-        stand ? `${stand} for the stand plates` : '',
+        stand ? `${stand} ${standUse}` : '',
         braces ? `up to ${braces * 12} for the top ${braces > 1 ? 'braces' : 'brace'}` : '',
       ].filter(Boolean).join(', ') + '.',
-      kind: 'screw', label: 'M3x8 screw', detail: 'Any head', length: 8,
+      kind: 'screw', label: 'M3x8 screw', detail: quick ? 'Socket head' : 'Any head', length: 8,
     },
     {
       qty: null,
@@ -312,6 +408,16 @@ export function getCaseHardware(input: CaseConfig): HardwareLine[] {
       kind: 'foot', label: '3M rubber foot', detail: '12 x 12 mm, adhesive',
     },
   ];
+  if (config.layout === 'docked') {
+    lines.push(
+      {
+        qty: 1, optional: true, item: 'M3 x 35 mm socket head screw',
+        use: 'Optional. A pin through the dock, so that the rear case cannot lift off.',
+        kind: 'screw', label: 'M3x35 screw', detail: 'Optional dock pin', length: 35,
+      },
+      { qty: 1, optional: true, item: 'M3 nut', use: 'Optional. Keeps the dock pin in place.', kind: 'nut', label: 'M3 nut', detail: 'Optional, for the pin' },
+    );
+  }
   lines.push({ qty: null, item: 'Superglue', use: 'Holds the spacers in their sockets.', kind: 'glue', label: 'Superglue', detail: '' });
   return lines;
 }
@@ -328,7 +434,7 @@ export function getCaseOrder(input: CaseConfig): HardwareLine[] {
 }
 
 export function formatHardware(line: HardwareLine): string {
-  return `${line.qty === null ? '' : `${line.qty} x `}${line.item}`;
+  return `${line.qty === null ? '' : `${line.qty} x `}${line.item}${line.optional ? ' (optional)' : ''}`;
 }
 
 export function getCaseSummary(input: CaseConfig) {
