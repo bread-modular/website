@@ -2,6 +2,7 @@
    colours come from EuroLayout, with fallbacks for other pages. */
 
 .viewer {
+  container-type: inline-size;
   position: relative;
   width: 100%;
   height: min(640px, calc(100vh - var(--header-height, 100px) - 50px));
@@ -279,6 +280,43 @@
 
   .bar button {
     font-size: 0.8125rem;
+  }
+}
+
+/* The smallest phones: both groups of controls still fit side by side */
+@container (max-width: 340px) {
+  .bar {
+    gap: 6px;
+  }
+
+  .modes,
+  .tools {
+    padding: 3px;
+  }
+
+  .modes button {
+    padding: 0 9px;
+  }
+
+  .bar .flip {
+    min-width: 52px;
+    padding: 0 8px;
+  }
+}
+
+@container (max-width: 300px) {
+  .bar button {
+    min-width: 36px;
+    font-size: 0.75rem;
+  }
+
+  .modes button {
+    padding: 0 6px;
+  }
+
+  .bar .flip {
+    min-width: 44px;
+    padding: 0 4px;
   }
 }
 
