@@ -6,7 +6,10 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { ORDER_EMAIL, getBuying, orderMailto, parseCheckoutUrl, parsePrice, storeEnvNames } from '../lib/euro/checkout.ts';
 import { PRODUCTS, downloadUrl } from '../lib/euro/products.ts';
-import { FLOW_VIEWS, levels } from '../lib/euro/multi-mix-flow.ts';
+import { FIRMWARES } from '../lib/euro/firmwares.ts';
+import { SCENES } from '../app/modules/[slug]/scenes.ts';
+import { MIX, startDemo } from '../app/modules/[slug]/SignalFlowAudio.ts';
+import settingsPage from '../app/firmwares/apps/multi-mix/markup.ts';
 import nextConfig from '../next.config.ts';
 
 const { pathToRegexp } = createRequire(import.meta.url)('next/dist/compiled/path-to-regexp');
@@ -76,7 +79,7 @@ test('old module links still go to the Original pages, the Eurorack ones do not'
 
 test('no module is sold as a prototype or as untested', () => {
   for (const product of PRODUCTS) {
-    assert.doesNotMatch(JSON.stringify([product, FLOW_VIEWS]), /prototype|untested|not (?:yet )?(?:a )?(?:tested|rated)/i, product.slug);
+    assert.doesNotMatch(JSON.stringify([product, SCENES]), /prototype|untested|not (?:yet )?(?:a )?(?:tested|rated)/i, product.slug);
     assert.notEqual(product.status, '', 'leave the notice out instead');
   }
   const power = PRODUCTS.find(({ slug }) => slug === 'usb-power-15w');
@@ -99,13 +102,85 @@ test('every download is there, with the size and checksum of the release', () =>
   }
 });
 
-test('the signal flow follows the firmware: OUT = MAIN x (VOL + send x RETURN)', () => {
-  const l = levels({ vol: 0.5, sendA: 0.5, sendB: 0, returnA: 0.5, returnB: 0, main: 0.5 });
-  assert.deepEqual([l.dryOut, l.sendA, l.wetOut, l.out], [0.25, 0.25, 0.0625, 0.3125]);
-  const closed = levels({ vol: 0, sendA: 1, sendB: 1, returnA: 1, returnB: 1, main: 1 });
-  assert.equal(closed.sendA, 0, 'the sends are after VOL');
-  assert.equal(closed.out, 0);
-  const view = id => FLOW_VIEWS.find(v => v.id === id).paths({ vol: 0, sendA: 0, sendB: 0, returnA: 0, returnB: 0, main: 0 });
-  assert.deepEqual(view('record'), { 'in-usb': 1, 'rtnA-usb': 1, 'rtnB-usb': 1 }, 'recorded before the knobs');
-  assert.equal(view('play')['usb-usb1'], 1, 'no knob between the computer and USB 1');
+const scene = id => SCENES.find(s => s.id === id);
+const steps = (id, kind) => scene(id).steps.filter(step => step.kind === kind).map(({ text }) => text).join(' ');
+
+test('the four workflows say what goes where', () => {
+  assert.deepEqual(SCENES.map(({ id }) => id), ['local', 'record', 'sends', 'daw']);
+  assert.equal(steps('local', 'midi'), '', 'no computer, no MIDI');
+  assert.match(steps('record', 'audio'), /own track, at full level, before VOL/);
+  assert.match(steps('record', 'midi'), /Knob positions record alongside the tracks, as MIDI CCs/);
+  assert.match(steps('sends', 'audio'), /outputs 3\/4 return/);
+  assert.match(steps('daw', 'audio'), /outputs 1\/2 leave at the USB 1 and USB 2 jacks/);
+});
+
+test('MIDI control is something you map, not automatic', () => {
+  assert.match(steps('sends', 'midi'), /Map the SEND knobs to your DAW’s sends/);
+  assert.match(steps('daw', 'midi'), /Map the VOL CCs to its faders/);
+});
+
+test('USB Sends says to set both returns to USB, as the settings page names it', () => {
+  assert.equal(scene('sends').note, 'In the firmware UI, set both returns to USB.');
+  assert.ok(FIRMWARES.some(({ id }) => id === 'multi-mix'), '/firmwares/multi-mix');
+  for (const name of ['A', 'B']) {
+    const setting = settingsPage.split(`>Return ${name} source</span>`)[1]?.split('</div>')[0] ?? '';
+    assert.deepEqual([...setting.matchAll(/<button [^>]*>(\w+)<\/button>/g)].map(match => match[1]), ['Jack', 'USB', 'Both']);
+  }
+});
+
+test('links in the workflows go to a module page', () => {
+  const links = SCENES.flatMap(({ steps }) => steps.flatMap(({ link }) => link ?? []));
+  assert.deepEqual(links, [{ href: '/modules/mcc', label: 'MCC' }]);
+  for (const { href } of links) assert.ok(PRODUCTS.some(({ slug }) => href === `/modules/${slug}`), href);
+});
+
+test('the Local Mix sound is wired like the firmware: sends after VOL, returns only into MAIN', t => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+  const nodes = [];
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime(value) { this.value = value; } });
+  const node = kind => {
+    const made = { kind, to: [], connect(next) { this.to.push(next); }, start() {}, stop() {} };
+    for (const name of ['gain', 'threshold', 'ratio', 'delayTime', 'frequency', 'Q', 'detune']) made[name] = param();
+    nodes.push(made);
+    return made;
+  };
+  let closed = false;
+  const before = globalThis.AudioContext;
+  t.after(() => { globalThis.AudioContext = before; });
+  globalThis.AudioContext = class {
+    currentTime = 0;
+    sampleRate = 100;
+    destination = node('out');
+    async resume() {}
+    async close() { closed = true; }
+    createBuffer(channels, length) { return { getChannelData: () => new Float32Array(length) }; }
+    createGain() { return node('gain'); }
+    createDelay() { return node('delay'); }
+    createConvolver() { return node('reverb'); }
+    createBiquadFilter() { return node('filter'); }
+    createDynamicsCompressor() { return node('limiter'); }
+    createOscillator() { return node('source'); }
+    createBufferSource() { return node('source'); }
+  };
+
+  const demo = startDemo();
+  const find = kind => nodes.find(n => n.kind === kind);
+  const into = target => nodes.filter(n => n.to.includes(target));
+  const [main] = into(find('limiter'));
+  const channels = into(main).filter(n => n.to.length === 3);
+  assert.deepEqual(channels.map(n => n.gain.value), MIX.vol);
+  assert.deepEqual(channels.map(n => n.to[1].gain.value), MIX.a);
+  assert.deepEqual(channels.map(n => n.to[2].gain.value), MIX.b);
+  for (const { to } of channels) {
+    assert.deepEqual(to[1].to, [find('delay')]);
+    assert.deepEqual(to[2].to, [find('reverb')]);
+  }
+
+  const returns = into(main).filter(n => !channels.includes(n));
+  assert.deepEqual(returns.map(n => [n.gain.value, n.to.length]), [[0, 1], [0, 1]], 'closed at first, and only into MAIN');
+  demo.setReturn('a', true);
+  assert.deepEqual(returns.map(n => n.gain.value > 0), [true, false]);
+  demo.stop();
+  t.mock.timers.tick(200);
+  assert.ok(closed, 'the audio is released');
 });

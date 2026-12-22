@@ -24,7 +24,8 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 `/modules` lists the Eurorack modules, `/modules/<slug>` sells one. Texts, specs and the download list are in
 `lib/euro/products.ts`, the files in `public/downloads/<slug>/`, the Multi Mix signal flow in
-`lib/euro/multi-mix-flow.ts`, the MCC to DAW patch in `app/modules/[slug]/DawPatch.tsx`.
+`app/modules/[slug]/scenes.ts` (words) and `SignalFlowScenes.tsx` (drawings),
+the MCC to DAW patch in `app/modules/[slug]/DawPatch.tsx`.
 
 To add a module: an entry in `lib/euro/products.ts`, its files in `public/downloads/<slug>/`, its slug in the `/modules`
 redirect of `next.config.ts`, and its 3D model and pictures (`app/modules/viewer`, `public/module-viewer`).

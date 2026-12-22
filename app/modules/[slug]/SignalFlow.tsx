@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { startDemo, type Demo, type Loop } from './SignalFlowAudio';
-import { SCENES, SceneDrawing, type SceneId } from './SignalFlowScenes';
+import { SceneDrawing } from './SignalFlowScenes';
+import { SCENES, type SceneId } from './scenes';
 import styles from './SignalFlow.module.css';
 
 const STEP_TIME = 1500;
@@ -85,20 +86,21 @@ export default function SignalFlow() {
       </div>
 
       <div className={styles.info}>
-        <button type="button" className={styles.play} data-playing={playing} onClick={playing ? stop : play}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d={playing ? 'M3 3H13V13H3Z' : 'M4 2L14 8L4 14Z'} /></svg>
-          {playing ? 'Stop' : sound ? 'Play with sound' : 'Play the path'}
-        </button>
-
-        {sound && (
-          <div className={styles.effects} role="group" aria-label="Effects in the mix">
-            {EFFECTS.map(({ loop, name }) => (
-              <button key={loop} type="button" aria-pressed={loops[loop]} onClick={() => setLoops({ ...loops, [loop]: !loops[loop] })}>
-                <span aria-hidden="true" />{name}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className={styles.controls}>
+          <button type="button" className={styles.play} data-playing={playing} onClick={playing ? stop : play}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d={playing ? 'M3 3H13V13H3Z' : 'M4 2L14 8L4 14Z'} /></svg>
+            {playing ? 'Stop' : sound ? 'Play with sound' : 'Play the path'}
+          </button>
+          {sound && (
+            <div className={styles.effects} role="group" aria-label="Effects in the mix">
+              {EFFECTS.map(({ loop, name }) => (
+                <button key={loop} type="button" aria-pressed={loops[loop]} onClick={() => setLoops({ ...loops, [loop]: !loops[loop] })}>
+                  <span aria-hidden="true" />{name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         <div aria-live="polite">
           <h3>{scene.lead}</h3>
@@ -113,12 +115,11 @@ export default function SignalFlow() {
           </ol>
         </div>
 
-        {sceneId === 'record' && (
-          <p className={styles.note}>RETURN A and B record too, as inputs 5 and 6.</p>
-        )}
+        {scene.note && sceneId !== 'sends' && <p className={styles.note}>{scene.note}</p>}
 
         {sceneId === 'sends' && (
           <div className={styles.settings}>
+            <strong className={styles.instruction}>{scene.note}</strong>
             {['A', 'B'].map((name, i) => (
               <p key={name}>
                 <span>Return {name} source<small>USB out {3 + i}</small></span>
@@ -129,10 +130,6 @@ export default function SignalFlow() {
             ))}
             <Link href="/firmwares/multi-mix">Open the settings page <span aria-hidden="true">→</span></Link>
           </div>
-        )}
-
-        {sceneId === 'daw' && (
-          <p className={styles.note}>Send your DAW’s main output to 1/2.</p>
         )}
       </div>
     </div>
