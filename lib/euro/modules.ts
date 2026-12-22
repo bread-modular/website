@@ -10,6 +10,7 @@ export const PANEL_H = 128.5;  // 3U panel height in mm
 
 export const PEN_WHITE = '#efece4';
 export const PEN_GOLD = '#b8944a';
+export const PEN_SILVER = '#95989c';
 export const PANEL_BLACK = '#121212';
 
 export type HoleKind = 'jack' | 'pot' | 'led' | 'button' | 'usb' | 'screw';
@@ -30,6 +31,7 @@ export interface EuroModule {
   holes: Hole[];
   labels: ArtLabel[];
   strokes: Stroke[];
+  accent: string;  // colour of the gold strokes and labels
   big: string[];
 }
 
@@ -53,6 +55,7 @@ export function getEuroModule(id: string): EuroModule {
     holes: panel.holes,
     labels: [...panel.labels, ...(art?.labels ?? [])],
     strokes: art?.strokes ?? [],
+    accent: art?.silver ? PEN_SILVER : PEN_GOLD,
     big: art?.big ?? [],
   };
 }

@@ -70,7 +70,7 @@ const PRODUCTS = {
   'multi-mix': {
     folder: 'multi-mix',
     boards: [
-      { layer: 'panel', file: 'panels/front-pcb/multi-mix-panel', px: 16, mask: 'black', copper: 'gold', place: facing(100, 50, -PCB_T) },
+      { layer: 'panel', file: 'panels/front-pcb/multi-mix-panel', px: 16, mask: 'black', copper: 'silver', place: facing(100, 50, -PCB_T) },
       // One pair of pin strips joins the two boards: the carrier has it
       { layer: 'mcu', file: 'hardware/multi-mix-mcu', px: 24, mask: 'green', copper: 'silver', place: facing(100, 50, -11.6 + 2.5), skip: ['J112', 'J113'] },
       { layer: 'carrier', file: 'hardware/multi-mix', px: 16, mask: 'green', copper: 'silver', place: facing(100, 50, -11.6 - PCB_T) },
@@ -80,7 +80,7 @@ const PRODUCTS = {
 };
 
 const MASK = { green: { base: [9, 62, 38], copper: [20, 92, 56] }, black: { base: [17, 17, 18], copper: [24, 24, 25] } };
-const COPPER = { gold: [255, 204, 112], silver: [206, 208, 210] };
+const COPPER = { silver: [206, 208, 210] };
 const SILK = [238, 238, 232];
 
 // ---- KiCad ----
@@ -302,7 +302,7 @@ async function boardTextures(board, side, { px, mask, copper }, [width, height])
     // glTF: roughness in green, metalness in blue
     finish[i * 3] = 255;
     finish[i * 3 + 1] = 255 * mix(mix(mask === 'black' ? 0.62 : 0.42, 0.3, bare), 0.75, ink);
-    finish[i * 3 + 2] = 255 * bare * (copper === 'gold' ? 0.75 : 0.9);   // a little matt, or it only mirrors the dark
+    finish[i * 3 + 2] = 255 * bare * 0.9;   // a little matt, or it only mirrors the dark
   }
   const raw = { raw: { width: size[0], height: size[1], channels: 3 } };
   return [

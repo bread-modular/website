@@ -45,7 +45,7 @@ export const VIEWER_MODULES: Record<ViewerSlug, ViewerModule> = {
   'multi-mix': {
     ...files('multi-mix'),
     name: 'Multi Mix',
-    description: 'Multi Mix, a 20 HP Eurorack mixer: a black panel with gold and white signal-flow lines, 12 jacks, 15 knobs and a USB-C socket',
+    description: 'Multi Mix, a 20 HP Eurorack mixer: a black panel with silver and white signal-flow lines, 12 jacks, 15 knobs and a USB-C socket',
     inside: 'Pulled apart: knobs and nuts, the front panel, the processor board with the USB-C socket, and the mixer board with the jacks and pots on its front and the audio parts on its back',
     width: 101.3,
     height: 128.5,
