@@ -110,8 +110,10 @@ const steps = (id, kind) => scene(id).steps.filter(step => step.kind === kind).m
 test('the four workflows say what goes where', () => {
   assert.deepEqual(SCENES.map(({ id }) => id), ['local', 'record', 'sends', 'daw']);
   assert.equal(steps('local', 'midi'), '', 'no computer, no MIDI');
-  assert.match(steps('record', 'audio'), /own track, at full level, before VOL/);
+  assert.match(steps('record', 'audio'), /IN 1–4 record on tracks 1–4, each at full level, before VOL/);
+  assert.match(steps('record', 'audio'), /RETURN A and B record on tracks 5 and 6/);
   assert.match(steps('record', 'midi'), /Knob positions record alongside the tracks, as MIDI CCs/);
+  assert.match(steps('sends', 'audio'), /inputs reach the DAW, and record there/);
   assert.match(steps('sends', 'audio'), /outputs 3\/4 return/);
   assert.match(steps('daw', 'audio'), /outputs 1\/2 leave at the USB 1 and USB 2 jacks/);
 });
@@ -119,6 +121,17 @@ test('the four workflows say what goes where', () => {
 test('MIDI control is something you map, not automatic', () => {
   assert.match(steps('sends', 'midi'), /Map the SEND knobs to your DAW’s sends/);
   assert.match(steps('daw', 'midi'), /Map the VOL CCs to its faders/);
+  assert.match(steps('daw', 'midi'), /through MIDI IN and the same USB cable/);
+  assert.deepEqual(scene('daw').mapping.map(({ sends }) => sends), ['CC 7, channels 1–4', 'CC 20–23, channel 2']);
+});
+
+test('what the computer plays on outputs 3/4 is never shown as recorded', () => {
+  for (const { id, alt, steps } of SCENES) {
+    const words = JSON.stringify([alt, steps]);
+    if (id === 'record') assert.doesNotMatch(words, /outputs? 3/i);
+    else assert.doesNotMatch(words, /tracks? (?:5|6)/i, id);
+  }
+  assert.match(scene('sends').alt, /not recorded again/);
 });
 
 test('USB Sends says to set both returns to USB, as the settings page names it', () => {
@@ -135,16 +148,16 @@ test('the workflow pictures show one USB lead where a computer takes part, and t
   const inputs = ['in1', 'in2', 'in3', 'in4'];
   assert.deepEqual(leads, {
     local: [...inputs, 'main', 'returnA', 'returnB', 'sendA', 'sendB'],
-    record: [...inputs, 'usb'],
+    record: [...inputs, 'returnA', 'returnB', 'sendA', 'sendB', 'usb'],
     sends: [...inputs, 'main', 'mcc', 'usb'],
-    daw: [...inputs, 'usb', 'usb1', 'usb2'],
+    daw: [...inputs, 'mcc', 'usb', 'usb1', 'usb2'],
   });
   for (const { id } of SCENES) assert.ok(existsSync(new URL(`../public/images/multi-mix-flow/${id}.webp`, import.meta.url)), id);
 });
 
 test('links in the workflows go to a module page', () => {
   const links = SCENES.flatMap(({ steps }) => steps.flatMap(({ link }) => link ?? []));
-  assert.deepEqual(links, [{ href: '/modules/mcc', label: 'MCC' }]);
+  assert.deepEqual(links, Array(2).fill({ href: '/modules/mcc', label: 'MCC' }), 'in USB Sends and Full DAW Mix');
   for (const { href } of links) assert.ok(PRODUCTS.some(({ slug }) => href === `/modules/${slug}`), href);
 });
 

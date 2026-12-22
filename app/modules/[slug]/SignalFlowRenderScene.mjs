@@ -314,6 +314,23 @@ function effect(scene, x, y, kind) {
   return { input: u.jack(9.5, h - 8.4), output: u.jack(w - 9.5, h - 8.4), screen: [...u.at(6.5, 4.2, 1), ...u.at(w - 6.5, 17, 1)], led: u.at(w / 2, h - 8.4, 1.4), box: [...u.at(0, 0), ...u.at(w, h)] };
 }
 
+// The same two effects, narrow and with their jacks on top, for beside the Multi Mix
+function slimEffect(scene, x, y, kind) {
+  const w = 35, h = 50;
+  const u = unit(scene, x, y, w, h, M.face), z = u.z;
+  for (const [px, py] of [[2.6, 2.6], [w - 2.6, 2.6], [2.6, h - 2.6], [w - 2.6, h - 2.6]]) u.add(screw(px, -py, z - 0.1));
+  u.add(print('OUT', 8.5, -15.6, z + 0.1, 1.9), print('IN', w - 8.5, -15.6, z + 0.1, 1.9));
+  u.add(box(w - 6, 13, 0.8, 0.8, M.screen, w / 2, -25.4, z));
+  if (kind === 'delay') {
+    for (let i = 0; i < 3; i++) u.add(knob(3.7, 7.5 + i * 10, -39.4, z, [0.4, 0.62, 0.5][i], { height: 9 }));
+  } else {
+    u.add(knob(5, 9.5, -39.4, z, 0.68, { height: 10 }));
+    for (let i = 0; i < 2; i++) u.add(knob(3, 20 + i * 8.2, -39.4, z, [0.35, 0.6][i], { height: 8 }));
+  }
+  u.add(disc(1.1, z, z + 1, M.hole, w / 2, -8.4));
+  return { input: u.jack(w - 8.5, 8.4), output: u.jack(8.5, 8.4), screen: [...u.at(3.5, 19.4, 1), ...u.at(w - 3.5, 31.4, 1)], led: u.at(w / 2, 8.4, 1.4), box: [...u.at(0, 0), ...u.at(w, h)] };
+}
+
 function cone(group, r, x, y, z) {
   group.add(turned([[r + 1.5, z], [r + 1.4, z + 0.9], [r + 0.3, z + 1], [r, z + 0.4]], M.steel, x, y, 0, 64));
   group.add(turned([[r, z + 0.3], [r * 0.93, z + 1.4], [r * 0.84, z + 0.2]], M.rubber, x, y, 0, 64));
@@ -342,9 +359,10 @@ function monitor(scene, x, y) {
   return { cone: [...at(w / 2, 34, 4), 9.6], led: at(w - 4.5, 49, 4.8), behind: new THREE.Vector3(x + 4, up(y) - 40, -8), box: [...at(0, 0, 4), ...at(w, h, 4)] };
 }
 
-function cabinet(scene, x, y) {
+function cabinet(scene, x, y, size = 1) {
   const w = 34, h = 45, root = new THREE.Group();
   root.position.set(x, up(y), 0);
+  root.scale.setScalar(size);
   root.add(baffle(w, h, 2, [[w / 2, 30, 12.6]], 4, M.charcoal), box(w, h, 12, 2, M.charcoal, w / 2, -h / 2, -12.4));
   cone(root, 11.8, w / 2, -30, 4.4);
   for (let i = 0; i < 8; i++) root.add(turned([[0, 5], [0.7, 4.9], [0.9, 4.5]], M.steel, w / 2 + Math.cos(i * Math.PI / 4 + 0.4) * 12.7, -30 + Math.sin(i * Math.PI / 4 + 0.4) * 12.7, 0, 16));
@@ -354,8 +372,8 @@ function cabinet(scene, x, y) {
   root.add(box(5.4, 2, 0.5, 0.5, M.hole, w / 2, -9.2, 5.4));
   for (const [px, py] of [[2.4, 2.4], [w - 2.4, 2.4], [2.4, h - 2.4], [w - 2.4, h - 2.4]]) root.add(box(6, 6, 6, 1.6, M.grey, px, -py, -0.6));
   scene.add(root);
-  const at = (px, py, z) => seen(new THREE.Vector3(x + px, up(y) - py, z));
-  return { cone: [...at(w / 2, 30, 4), 9.8], behind: new THREE.Vector3(x + 5, up(y) - 26, -9), box: [...at(0, 0, 4), ...at(w, h, 4)] };
+  const at = (px, py, z) => seen(new THREE.Vector3(x + px * size, up(y) - py * size, z * size));
+  return { cone: [...at(w / 2, 30, 4), 9.8 * size], behind: new THREE.Vector3(x + 5, up(y) - 26 * size, -9 * size), box: [...at(0, 0, 4), ...at(w, h, 4)] };
 }
 
 // A notebook whose screen faces the camera. (x, y) is the upper left corner of the lid.
@@ -402,7 +420,7 @@ function laptop(scene, x, y, w) {
 }
 
 // The one USB lead: from the port on the side of the notebook to the socket of the Multi Mix
-function usbLead(scene, from, mix, bend) {
+function usbLead(scene, from, mix, bend, dip = 21) {
   const to = mix.world(USB_PORT, 0);
   const side = new THREE.Group();
   side.position.copy(from);
@@ -417,7 +435,7 @@ function usbLead(scene, from, mix, bend) {
   // One sweep: out of the side, round, and into the socket from the right
   const [x0, y0] = seen(start), [x1, y1] = seen(end.clone().setZ(24));
   const sweep = new THREE.CubicBezierCurve(new THREE.Vector2(x0, y0), new THREE.Vector2(x0 + bend[0], y0 - 0.5), new THREE.Vector2(x1 + bend[1], y1 + bend[2]), new THREE.Vector2(x1 + 5, y1 + 1.6));
-  const curve = new Lead([start.clone().setX(start.x - 1), ...Array.from({ length: 10 }, (_, i) => sweep.getPoint(i / 9)).map(({ x, y }, i) => via(x, y, 24 - 21 * Math.sin((i / 9) * Math.PI))), end.clone().setZ(22.5), end]);
+  const curve = new Lead([start.clone().setX(start.x - 1), ...Array.from({ length: 10 }, (_, i) => sweep.getPoint(i / 9)).map(({ x, y }, i) => via(x, y, 24 - dip * Math.sin((i / 9) * Math.PI))), end.clone().setZ(22.5), end]);
   scene.add(tube(curve, 2.1, M.usb));
   return curve;
 }
@@ -456,7 +474,7 @@ function patchSources(scene, mix, gear) {
 
 export function build(view) {
   const scene = new THREE.Scene();
-  const local = view === 'local', sends = view === 'sends', daw = view === 'daw';
+  const local = view === 'local', record = view === 'record', sends = view === 'sends', daw = view === 'daw';
   const X = 49, Y = 90;
   const mix = multiMix(scene, X, Y);
   const gear = sources(scene, 3, Y + 0.5, 32);
@@ -480,11 +498,19 @@ export function build(view) {
     add('main', 'audio', jack('main'), hide(speaker.behind), [[122, 118, 20], [140, 121, 12], [153, 124, 2]]);
     Object.assign(extra, { delay, reverb, speaker });
   } else {
-    const machine = laptop(scene, 5, 4, 104);
-    cables.usb = usbLead(scene, machine.port, mix, sends
-      ? [28, 28, 4]
-      : [52, 46, 4]);
+    const machine = laptop(scene, 5, 2, 104);
+    // Next to the leads that go up to the speakers, or over those of the effects
+    cables.usb = usbLead(scene, machine.port, mix, sends ? [28, 28, 4] : [25, 25, 4], record ? 5 : 21);
     extra.laptop = machine;
+  }
+  if (record) {
+    // Four leads side by side along the upper edge of the panel, then down to the effects
+    const delay = slimEffect(scene, 160, 104, 'delay'), reverb = slimEffect(scene, 160, 163, 'reverb');
+    add('sendA', 'audio', jack('sendA'), delay.input, [[57.5, 97, 18], [66, 88, 11], [85, 87, 7], [115, 87, 7], [146, 87, 7], [170, 90, 10], [183, 98, 18]]);
+    add('returnA', 'audio', delay.output, jack('returnA'), [[164.5, 99, 18], [156, 91.6, 9], [144, 89.6, 7], [118, 89.6, 7], [97, 89.8, 11], [87.5, 95, 19]]);
+    add('sendB', 'audio', jack('sendB'), reverb.input, [[69, 98, 17], [77, 92.6, 9], [90, 92.2, 7], [118, 92.2, 7], [142, 92.2, 7], [152.5, 97, 6], [156, 110, 4], [156.2, 135, 4], [160, 154, 4], [174, 156.6, 10], [183, 160, 18]]);
+    add('returnB', 'audio', reverb.output, jack('returnB'), [[166, 161.5, 18], [157, 160, 9], [152.8, 146, 4], [152.6, 115, 4], [149, 98, 6], [139, 94.8, 7], [122, 94.8, 7], [107, 95, 10], [100.5, 99, 19]]);
+    Object.assign(extra, { delay, reverb });
   }
   if (sends) {
     const speaker = monitor(scene, 159, 6);
@@ -494,10 +520,12 @@ export function build(view) {
     Object.assign(extra, { speaker, mcc: { knobs: box.knobs } });
   }
   if (daw) {
-    const pa = [cabinet(scene, 159, 119), cabinet(scene, 159, 168.5)];
-    add('usb1', 'audio', jack('usb1'), hide(pa[0].behind), [[151, 174, 18], [156.5, 165, 6]]);
-    add('usb2', 'audio', jack('usb2'), hide(pa[1].behind), [[151, 188.5, 18], [156.5, 194, 6]]);
-    Object.assign(extra, { pa });
+    const pa = [cabinet(scene, 165, 3, 0.83), cabinet(scene, 165, 43, 0.83)];
+    add('usb1', 'audio', jack('usb1'), hide(pa[0].behind), [[150, 170, 14], [155.4, 158, 6], [155.8, 130, 4], [156, 95, 4], [156.4, 60, 2], [159, 36, -3]]);
+    add('usb2', 'audio', jack('usb2'), hide(pa[1].behind), [[151, 184.6, 14], [158.4, 172, 6], [159.8, 140, 4], [160, 105, 4], [160.4, 82, 0]]);
+    const box = mcc(scene, 165, Y);
+    add('mcc', 'midi', box.out, jack('midi'), [[181, 118, 18], [165, 122.5, 16], [156, 135, 15], [151, 152, 17]]);
+    Object.assign(extra, { pa, mcc: { knobs: box.knobs } });
   }
 
   const wall = mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShadowMaterial({ opacity: 0.25 }), 100, -100, WALL);
@@ -509,7 +537,7 @@ export function build(view) {
     object.castShadow = !object.userData.wall && !object.userData.flat;
   });
 
-  const lines = Object.fromEntries((local ? ['dry', 'sendA', 'sendB', 'returnA', 'returnB'] : sends ? ['returns'] : []).map(name => {
+  const lines = Object.fromEntries((local ? ['dry', 'sendA', 'sendB', 'returnA', 'returnB'] : sends ? ['returns'] : record ? ['sendA', 'sendB'] : []).map(name => {
     const group = new THREE.Group();
     for (const points of TRACES[name]) group.add(ribbon(points, 0.85));
     group.visible = false;

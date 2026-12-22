@@ -8,6 +8,7 @@
   border: 1px solid var(--line);
   border-radius: 24px;
   overflow: hidden;
+  overflow: clip;   /* the shadows of the pictures reach out of it, but it does not scroll to them */
   min-height: 660px;   /* the tallest scenario, so choosing one does not move the page */
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -211,6 +212,53 @@
 .note {
   font-size: 0.8125rem;
   color: var(--ink-soft);
+}
+
+/* Which control to map to what */
+.mapping {
+  padding: 12px 14px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-soft);
+}
+
+.mapping table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  line-height: 20px;
+}
+
+.mapping caption {
+  margin-bottom: 4px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.mapping th {
+  font-weight: 550;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mapping th,
+.mapping td {
+  padding: 5px 10px 5px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.mapping td:last-child {
+  padding-right: 0;
+}
+
+.mapping small {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  line-height: 16px;
+  font-weight: 400;
+  color: #7347c9;
 }
 
 /* The two settings of the firmware page (app/firmwares/apps/multi-mix) */
@@ -491,6 +539,10 @@
   font-size: calc(var(--letters) * 0.5 + 2px);
 }
 
+.effect .slim {
+  font-size: 4.2px;
+}
+
 .effect path {
   stroke: #ff9a55;
   stroke-width: 0.8;
@@ -535,6 +587,14 @@
   fill: var(--audio);
 }
 
+.midiMark {
+  fill: #b592ff;
+}
+
+.midiClip {
+  fill: #2a2140;
+}
+
 .rec {
   fill: #e5484d;
 }
@@ -557,20 +617,22 @@
   opacity: 0.25;
 }
 
-.curve,
-.automated {
+.curve {
   stroke: #b592ff;
   stroke-width: 0.7;
 }
 
-.curve[data-lit='false'],
-.automated[data-lit='false'] {
-  stroke: #3a3c42;
+.curve[data-lit='false'] {
+  stroke: #4a4560;
 }
 
 .screen .fine {
-  fill: #c9cbd0;
-  font-size: 3px;
+  fill: #d5d7db;
+  font-size: 3.6px;
+}
+
+.count {
+  fill: #8d9098;
 }
 
 .title {
@@ -640,8 +702,8 @@
 }
 
 @keyframes slide {
-  from { transform: translateY(4px); }
-  to { transform: translateY(-5px); }
+  from { transform: translateY(3px); }
+  to { transform: translateY(-3px); }
 }
 
 .meter rect {
@@ -685,7 +747,7 @@
 }
 
 @keyframes record {
-  80%, to { transform: translateX(77px); }
+  80%, to { transform: translateX(var(--lane)); }
 }
 
 .playhead {
@@ -695,7 +757,7 @@
 
 @container (max-width: 400px) {
   .screen .fine {
-    font-size: 3.6px;
+    font-size: 4.3px;
   }
 }
 

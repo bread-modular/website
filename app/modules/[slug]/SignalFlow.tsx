@@ -117,6 +117,19 @@ export default function SignalFlow() {
 
         {scene.note && sceneId !== 'sends' && <p className={styles.note}>{scene.note}</p>}
 
+        {scene.mapping && (
+          <div className={styles.mapping}>
+            <table>
+              <caption>Mapping example</caption>
+              <tbody>
+                {scene.mapping.map(({ control, sends, to }) => (
+                  <tr key={control}><th scope="row">{control}<small>{sends}</small></th><td aria-hidden="true">→</td><td>{to}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
         {sceneId === 'sends' && (
           <div className={styles.settings}>
             <strong className={styles.instruction}>{scene.note}</strong>
