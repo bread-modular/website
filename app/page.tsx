@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import EuroLayout from './components/euro/EuroLayout';
 import HeroRack from './components/euro/HeroRack';
+import ProductCards from './components/euro/ProductCards';
 import NewsletterSignup from './components/NewsletterSignup';
 import { getAllBlogPosts } from '@/lib/blog';
 import { SOCIAL_IMAGE, SOCIAL_SITE } from '@/lib/euro/social';
@@ -51,10 +52,11 @@ export default async function Home() {
           <div className={styles.heroCopy}>
             <p className={styles.heroSecond}>A complete system with MIDI native modules.</p>
             <p className={styles.heroText}>
-              Launching in 2027. For now, 3D print our Eurorack cases.
+              The full system launches in 2027. Start with our first two modules and a 3D printed case.
             </p>
             <div className={styles.heroActions}>
-              <Link href="/eurorack-case" className={ui.button}>Make your 3D printed case <span aria-hidden="true">→</span></Link>
+              <Link href="/modules" className={ui.button}>Buy modules <span aria-hidden="true">→</span></Link>
+              <Link href="/eurorack-case" className={ui.buttonGhost}>Make your 3D printed case</Link>
             </div>
           </div>
         </div>
@@ -70,6 +72,11 @@ export default async function Home() {
       </section>
 
       <div className={ui.container}>
+        <section className={styles.modules} aria-labelledby="home-modules">
+          <h2 id="home-modules" className={styles.sectionTitle}>Our first modules.</h2>
+          <ProductCards />
+        </section>
+
         <section id="home-updates" className={styles.updates} aria-labelledby="home-instagram">
           <div className={styles.instagram}>
             <div>

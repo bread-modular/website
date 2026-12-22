@@ -1,0 +1,175 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import EuroLayout from '@/app/components/euro/EuroLayout';
+import ModuleViewer from '@/app/modules/viewer/ModuleViewer';
+import { formatBytes } from '@/lib/euro/case';
+import { getBuying, type Buying } from '@/lib/euro/checkout';
+import { PRODUCTS, downloadUrl, getProduct, productPath, socialImage, type Product } from '@/lib/euro/products';
+import { SOCIAL_SITE } from '@/lib/euro/social';
+import BuyBox from './BuyBox';
+import SignalFlow from './SignalFlow';
+import ui from '@/app/components/euro/ui.module.css';
+import styles from './page.module.css';
+
+const SITE = 'https://breadmodular.com';
+
+interface Props {
+  params: Promise<{ slug: string }>;
+}
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return PRODUCTS.map(({ slug }) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const product = getProduct((await params).slug);
+  if (!product) return {};
+  const title = `${product.name}: ${product.hp} HP Eurorack Module - Bread Modular`;
+  const image = socialImage(product);
+  return {
+    title,
+    description: product.description,
+    alternates: { canonical: productPath(product) },
+    openGraph: { ...SOCIAL_SITE, title, description: product.description, images: [image], type: 'website', url: productPath(product) },
+    twitter: { card: 'summary_large_image', title, description: product.description, images: [image] },
+  };
+}
+
+function fileType(file: string): string {
+  const type = file.split('.').pop()!;
+  return type === 'FCStd' ? 'FreeCAD' : type.toUpperCase();
+}
+
+function jsonLd(product: Product, { price, checkout }: Buying) {
+  const url = `${SITE}${productPath(product)}`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Product',
+        name: `Bread Modular ${product.name}`,
+        description: product.description,
+        url,
+        image: `${SITE}${socialImage(product).url}`,
+        category: 'Eurorack module',
+        brand: { '@type': 'Brand', name: 'Bread Modular' },
+        additionalProperty: product.specs.map(({ label, value }) => ({ '@type': 'PropertyValue', name: label, value })),
+        // An offer only when there is a real price and a place to pay. No stock claim.
+        ...(price && checkout && { offers: { '@type': 'Offer', price: price.amount, priceCurrency: price.currency, url } }),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Modules', item: `${SITE}/modules` },
+          { '@type': 'ListItem', position: 2, name: product.name, item: url },
+        ],
+      },
+    ],
+  };
+}
+
+export default async function ModulePage({ params }: Props) {
+  const product = getProduct((await params).slug);
+  if (!product) notFound();
+  const buying = getBuying(product.slug);
+  const other = PRODUCTS.find(({ slug }) => slug !== product.slug);
+
+  return (
+    <EuroLayout>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(product, buying)).replace(/</g, '\\u003c') }} />
+      <div className={ui.container}>
+        <div className={styles.product}>
+          <header className={styles.head}>
+            <p className={ui.eyebrow}><Link href="/modules">Modules</Link> / {product.hp} HP</p>
+            <h1>{product.name}</h1>
+            <p className={styles.tagline}>{product.tagline}</p>
+          </header>
+
+          <div className={styles.stage}>
+            <div className={styles.stageInner}><ModuleViewer slug={product.slug} /></div>
+          </div>
+
+          <div className={styles.panel}>
+            <BuyBox name={product.name} buying={buying} />
+
+            <ul className={styles.highlights}>
+              {product.highlights.map(({ title, text }) => <li key={title}><strong>{title}</strong> <span>{text}</span></li>)}
+            </ul>
+
+            <section aria-labelledby="specs">
+              <h2 id="specs" className={styles.panelTitle}>Specs</h2>
+              <dl className={styles.specs}>
+                {product.specs.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+              </dl>
+              <p className={styles.status}><strong>Before you order</strong> {product.status}</p>
+            </section>
+          </div>
+        </div>
+
+        {product.slug === 'multi-mix' && (
+          <section className={styles.section} aria-labelledby="signal-flow">
+            <p className={ui.eyebrow}>Signal flow</p>
+            <h2 id="signal-flow">Follow the signal.</h2>
+            <SignalFlow />
+          </section>
+        )}
+
+        <section id="downloads" className={styles.section} aria-labelledby="downloads-title">
+          <p className={ui.eyebrow}>Free design files</p>
+          <h2 id="downloads-title">Download the files.</h2>
+          <ul className={styles.downloads}>
+            {product.firmware && (
+              <li>
+                <a href={product.firmware}>
+                  <span className={styles.downloadText}>
+                    <strong>Firmware</strong>
+                    <span>Source code and how to flash it.</span>
+                  </span>
+                  <span className={styles.downloadSize}>GitHub <span aria-hidden="true">↗</span></span>
+                </a>
+              </li>
+            )}
+            {product.downloads.map(download => (
+              <li key={download.file}>
+                <a href={downloadUrl(product, download.file)} download>
+                  <span className={styles.downloadText}>
+                    <strong>{download.name}</strong>
+                    <span>{download.description}</span>
+                  </span>
+                  <span className={styles.downloadSize}>
+                    {fileType(download.file)} · {formatBytes(download.bytes)} <span aria-hidden="true">↓</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <ul className={styles.parts}>
+            {product.parts.map(part => (
+              <li key={part.name}>
+                <strong>{part.name}</strong>
+                {part.files.map(({ file, bytes }) => (
+                  <a key={file} href={downloadUrl(product, file)} download aria-label={`${part.name}, ${fileType(file)}, ${formatBytes(bytes)}`}>
+                    {fileType(file)}
+                  </a>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.downloadNote}>{product.downloadNote}</p>
+          <div className={styles.links}>
+            <a href={product.source} className={ui.buttonGhost}>Source on GitHub <span aria-hidden="true">↗</span></a>
+            {product.slug === 'multi-mix' && <Link href="/firmwares/multi-mix" className={ui.buttonGhost}>Open the settings page <span aria-hidden="true">→</span></Link>}
+          </div>
+        </section>
+
+        <nav className={styles.next} aria-label="More from Bread Modular">
+          {other && <Link href={productPath(other)}><small>Next module</small><strong>{other.name} <span aria-hidden="true">→</span></strong></Link>}
+          <Link href="/eurorack-case"><small>Give it a home</small><strong>3D printed case <span aria-hidden="true">→</span></strong></Link>
+        </nav>
+      </div>
+    </EuroLayout>
+  );
+}

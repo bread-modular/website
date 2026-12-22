@@ -1,0 +1,49 @@
+.head {
+  padding: 36px 0 28px;
+}
+
+.head h1 {
+  margin-top: 0;
+}
+
+.original {
+  margin-top: 48px;
+  padding: 28px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  border-radius: 24px;
+  background: var(--paper-soft);
+}
+
+.original h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.original p {
+  margin-top: 2px;
+  color: var(--ink-soft);
+}
+
+.original a {
+  background: var(--paper);
+}
+
+@media (max-width: 760px) {
+  .head {
+    padding: 12px 0 20px;
+  }
+
+  .head p {
+    margin-top: 8px;
+    font-size: 1rem;
+  }
+
+  .original {
+    padding: 22px 20px;
+    border-radius: 18px;
+  }
+}

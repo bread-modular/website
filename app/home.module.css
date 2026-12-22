@@ -115,6 +115,14 @@
   margin-right: 6px;
 }
 
+.modules {
+  margin-top: 88px;
+}
+
+.modules h2 {
+  margin: 0 0 24px;
+}
+
 .updates {
   margin-top: 88px;
   padding: 44px;
@@ -360,6 +368,14 @@
     display: block;
     margin-bottom: 2px;
     font-size: 0.8125rem;
+  }
+
+  .modules {
+    margin-top: 52px;
+  }
+
+  .modules h2 {
+    margin-bottom: 16px;
   }
 
   .updates {

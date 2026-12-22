@@ -2,13 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  // Bread Modular Original module pages moved under /original/modules so the
-  // Eurorack modules can own /modules. Keep old links (and rankings) alive.
+  // Bread Modular Original module pages moved under /original/modules, and the
+  // Eurorack modules own /modules. Keep old links (and rankings) alive: every
+  // path that is not a Eurorack module (lib/euro/products.ts) is an Original one.
   async redirects() {
     return [
-      { source: '/modules/:path+', destination: '/original/modules/:path+', permanent: true },
-      // No Eurorack modules page yet: temporary, so /modules can come back later
-      { source: '/modules', destination: '/original/modules', permanent: false },
+      { source: '/modules/:path((?!(?:usb-power-15w|multi-mix)(?:/|$)).+)', destination: '/original/modules/:path', permanent: true },
       // The case configurator moved from /case (the STL files stay at /case/stl)
       { source: '/case', destination: '/eurorack-case', permanent: true },
     ];
