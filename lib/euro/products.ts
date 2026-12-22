@@ -2,7 +2,7 @@
 // (big-modular, modules/<source>). How each one is bought is server
 // configuration: lib/euro/checkout.ts.
 
-export type ProductSlug = 'usb-power-15w' | 'multi-mix';
+export type ProductSlug = 'usb-power-15w' | 'multi-mix' | 'mcc';
 
 const REPO = 'https://github.com/bread-modular/big-modular';
 
@@ -25,8 +25,8 @@ export interface Product {
   description: string;         // for search engines and cards
   highlights: { title: string; text: string }[];
   specs: { label: string; value: string }[];
-  // What a buyer should know before ordering
-  status: string;
+  // What a buyer should know before ordering, if anything
+  status?: string;
   source: string;
   firmware?: string;           // where its firmware lives, always the latest
   downloads: ProductDownload[];
@@ -52,10 +52,10 @@ export const PRODUCTS: Product[] = [
       { label: 'Input', value: 'USB-C PD charger with a 9 V output' },
       { label: 'Outputs', value: '+12 V, -12 V, +5 V' },
       { label: 'Connector', value: 'Keyed 16-pin Eurorack header' },
-      { label: 'Current per rail', value: 'Not rated yet, load tests are open' },
+      { label: 'Power draw', value: 'Up to 15 W from USB-C, depending on your modules' },
       { label: 'Firmware', value: 'None needed' },
     ],
-    status: 'It needs a USB-C PD charger that offers 9 V: plain 5 V chargers do not work. Never connect it to a rack that has another power supply. 15W is the name, not a tested rating, so tell us which modules you want to power.',
+    status: 'It needs a USB-C PD charger that offers 9 V: plain 5 V chargers do not work. Never connect it to a rack that has another power supply. In our tests it draws up to 15 W from USB-C. The actual draw depends on the modules you connect and can be lower.',
     source: `${REPO}/tree/main/modules/usb-power`,
     downloads: [
       {
@@ -116,22 +116,21 @@ export const PRODUCTS: Product[] = [
       { label: 'Outputs', value: 'MAIN, SEND A, SEND B, USB 1, USB 2 (mono)' },
       { label: 'Controls', value: '15 knobs' },
       { label: 'USB audio', value: '6 in / 4 out, 48 kHz, 24-bit' },
-      { label: 'MIDI', value: '14 knobs send CCs over USB, MIDI IN jack' },
+      { label: 'MIDI', value: '14 knobs send CCs over USB, MIDI IN jack to USB' },
       { label: 'Power', value: '±12 V, about 300 mA at +12 V (estimate)' },
     ],
-    status: 'This is a prototype: the mixer, USB audio and knob MIDI run on our first board. The MIDI IN jack is not tested with a MIDI source yet.',
     source: `${REPO}/tree/main/modules/multi-mix`,
     firmware: `${REPO}/tree/main/modules/multi-mix/firmware`,
     downloads: [
       {
         file: 'multi-mix-kicad.zip', name: 'KiCad source',
         description: 'Main board, MCU board, front panel and libraries, for KiCad 10.',
-        bytes: 2660408, sha256: '890afe4d7a3d7fa32b5fef1909c15608dddd785cad4d9265eb7c06c0c47466cb',
+        bytes: 2660354, sha256: '44c264ab47df3d6954afee54474a3d65f3d1e58dee096ead4f9c9d9a1a09f86a',
       },
       {
         file: 'multi-mix-fab.zip', name: 'Gerbers and BOM',
         description: 'Gerbers and drills for both boards and the panel, parts lists and positions.',
-        bytes: 863778, sha256: '7f1a69a39663843c45f9cc50ecaa85247025b15751d9e44dbea226d0cb3062a8',
+        bytes: 863763, sha256: 'cea897a3090fe2e6b36e21ce17d3b0efa4d35706bf2b739674a1b73c1405de30',
       },
       {
         file: 'multi-mix-schematic.pdf', name: 'Main board schematic',
@@ -159,7 +158,64 @@ export const PRODUCTS: Product[] = [
         ],
       },
     ],
-    downloadNote: 'The manufacturing files are a prototype set. Review them before you order boards. Licences are inside each zip.',
+    downloadNote: 'Review the manufacturing files before you order boards. Licences are inside each zip.',
+  },
+  {
+    slug: 'mcc',
+    name: 'MCC',
+    hp: 6,
+    tagline: 'Four knobs and four CVs, as MIDI.',
+    description: 'A 6 HP Eurorack MIDI CC controller: four knobs and four CV inputs become MIDI CCs, in three banks. Patch it into Multi Mix to control your DAW over USB.',
+    highlights: [
+      { title: 'Knobs plus CV', text: 'Each CV adds to its knob, so an LFO or envelope can move a MIDI control.' },
+      { title: 'Three banks', text: 'One button switches all four knobs to the next set of CCs.' },
+      { title: 'Chain them', text: 'Notes, CCs and clock from MIDI IN go on to MIDI OUT.' },
+    ],
+    specs: [
+      { label: 'Width', value: '6 HP' },
+      { label: 'Controls', value: '4 knobs, BANK button, 3 bank LEDs' },
+      { label: 'CV inputs', value: '4, from -5.5 V to +5.5 V' },
+      { label: 'MIDI jacks', value: 'MIDI IN, MIDI OUT (mono 3.5 mm, 5 V)' },
+      { label: 'MIDI CCs', value: '20-23, 27-30 or 85-88, on channel 2' },
+      { label: 'Passes on', value: 'Notes, CCs and clock' },
+      { label: 'Power', value: '+12 V, 10-pin Eurorack header' },
+    ],
+    status: 'The MIDI jacks work with mono patch cables and other Bread Modular Eurorack modules. Gear with TRS or DIN MIDI needs a converter. MCC has no USB: to reach a computer, patch it into Multi Mix. Its power header has no key: the red stripe goes to the -12V mark.',
+    source: `${REPO}/tree/main/modules/mcc`,
+    firmware: `${REPO}/tree/main/modules/mcc/firmware`,
+    downloads: [
+      {
+        file: 'mcc-kicad.zip', name: 'KiCad source',
+        description: 'Board, front panel and libraries, for KiCad 10.',
+        bytes: 898171, sha256: 'ee1e44c87f2b842df21d7fdeb7746b5ff896004c21d2c2e78230eba1ba9ef3f6',
+      },
+      {
+        file: 'mcc-fab.zip', name: 'Gerbers and BOM',
+        description: 'Gerbers and drills for the board and the panel, parts list and positions.',
+        bytes: 152358, sha256: 'b246f80a643500590f8361cd1d0fd2b32706e15f8813ab27304131143963d3b3',
+      },
+      {
+        file: 'mcc-schematic.pdf', name: 'Schematic',
+        description: '1 page.',
+        bytes: 148365, sha256: '03a9ea4a342503734c67afeb8d1a732714ce641d04040bee838232e7da92941b',
+      },
+      {
+        file: 'mcc-panel-cad.zip', name: 'Panel CAD',
+        description: 'Everything to print or change it: FreeCAD, STEP and STL.',
+        bytes: 93768, sha256: '4042eab8b3e98974cb972f87d140f610cc2ec6428c9ab6fb089cbb5cfcd681d3',
+      },
+    ],
+    parts: [
+      {
+        name: 'Front panel',
+        files: [
+          { file: 'mcc-front-panel.stl', bytes: 407084, sha256: '88a6bab1db2d60d5059e1be03f1b892457aef5f2a0cc5dcf08de75132cc852a8' },
+          { file: 'mcc-front-panel.step', bytes: 30216, sha256: '18def153b7c72643b79764ef946280e9ee27ce3bf8a2a466841ea42427208637' },
+          { file: 'mcc-front-panel.FCStd', bytes: 5472, sha256: '1d35a0602f0ea94db9ae27b5784d1e94b1588c8f2c5282f2fabd064041ee1bf3' },
+        ],
+      },
+    ],
+    downloadNote: 'If you build it yourself, bridge the solder jumpers JP1 and JP2 on their P side: MIDI does nothing while they are open. Review the manufacturing files before you order boards. Licences are inside each zip.',
   },
 ];
 

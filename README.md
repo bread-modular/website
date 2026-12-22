@@ -24,14 +24,17 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 `/modules` lists the Eurorack modules, `/modules/<slug>` sells one. Texts, specs and the download list are in
 `lib/euro/products.ts`, the files in `public/downloads/<slug>/`, the Multi Mix signal flow in
-`lib/euro/multi-mix-flow.ts`.
+`lib/euro/multi-mix-flow.ts`, the MCC to DAW patch in `app/modules/[slug]/DawPatch.tsx`.
+
+To add a module: an entry in `lib/euro/products.ts`, its files in `public/downloads/<slug>/`, its slug in the `/modules`
+redirect of `next.config.ts`, and its 3D model and pictures (`app/modules/viewer`, `public/module-viewer`).
 
 How a module is bought is set in the server's environment (in Vercel: Project Settings, Environment Variables):
 
 | Variable | Example |
 |---|---|
-| `STORE_USB_POWER_15W_CHECKOUT_URL`, `STORE_MULTI_MIX_CHECKOUT_URL` | `https://buy.stripe.com/...` |
-| `STORE_USB_POWER_15W_PRICE`, `STORE_MULTI_MIX_PRICE` | `USD 129.00` |
+| `STORE_USB_POWER_15W_CHECKOUT_URL`, `STORE_MULTI_MIX_CHECKOUT_URL`, `STORE_MCC_CHECKOUT_URL` | `https://buy.stripe.com/...` |
+| `STORE_USB_POWER_15W_PRICE`, `STORE_MULTI_MIX_PRICE`, `STORE_MCC_PRICE` | `USD 129.00` |
 
 - All are optional. The checkout link is a page hosted by the payment provider (a Stripe Payment Link, for example).
   It must be `https`. With it, the button is **Buy now** and opens that page.
@@ -46,10 +49,10 @@ Check the store with `npm run test:store` (Node 22.18 or newer).
 ### Before the first units ship
 
 - [ ] Set the checkout links and prices above, or keep the order by email and make sure hello@breadmodular.com is read.
-- [ ] USB Power 15W: load, heat, noise and start-up tests. Then replace "Not rated yet" with the tested current per rail.
 - [ ] Multi Mix: replace the USB IDs `1209:0005` and `1209:0006` in the firmware and bootloader. They are shared
       pid.codes test IDs, for development only.
-- [ ] Multi Mix: test the MIDI IN jack with a MIDI source, and measure the current it draws.
+- [ ] Multi Mix: measure the current it draws, then replace the estimate in its specs.
+- [ ] MCC: measure the current it draws and add it to its specs.
 - [ ] Update the texts under "Before you order" in `lib/euro/products.ts`.
 
 ## Learn More

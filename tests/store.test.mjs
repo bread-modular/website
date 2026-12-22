@@ -60,15 +60,28 @@ test('old module links still go to the Original pages, the Eurorack ones do not'
     }
     return null;
   };
+  const eurorack = PRODUCTS.map(({ slug }) => slug);
   for (const id of readdirSync(`${root}content/modules`).map(file => file.replace(/^[\d.]+-/, '').replace(/\.md$/, ''))) {
+    if (eurorack.includes(id)) continue;   // MCC: the Eurorack module has the short address
     assert.equal(target(`/modules/${id}`), `308 /original/modules/${id}`);
   }
   assert.equal(target('/modules/16bit.md'), '308 /original/modules/16bit.md');
+  assert.equal(target('/modules/mcc.md'), '308 /original/modules/mcc.md');
   assert.equal(target('/modules/a/b'), '308 /original/modules/a/b');
   assert.equal(target('/modules/multi-mixer'), '308 /original/modules/multi-mixer');
   assert.equal(target('/modules'), null);
   for (const { slug } of PRODUCTS) assert.equal(target(`/modules/${slug}`), null);
   assert.equal(target('/case'), '308 /eurorack-case');
+});
+
+test('no module is sold as a prototype or as untested', () => {
+  for (const product of PRODUCTS) {
+    assert.doesNotMatch(JSON.stringify([product, FLOW_VIEWS]), /prototype|untested|not (?:yet )?(?:a )?(?:tested|rated)/i, product.slug);
+    assert.notEqual(product.status, '', 'leave the notice out instead');
+  }
+  const power = PRODUCTS.find(({ slug }) => slug === 'usb-power-15w');
+  assert.match(power.status, /USB-C PD charger that offers 9 V/);
+  assert.match(power.status, /Never connect it to a rack that has another power supply/);
 });
 
 test('every download is there, with the size and checksum of the release', () => {

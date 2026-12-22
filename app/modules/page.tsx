@@ -7,8 +7,8 @@ import { SOCIAL_IMAGE, SOCIAL_SITE } from '@/lib/euro/social';
 import ui from '@/app/components/euro/ui.module.css';
 import styles from './page.module.css';
 
-const title = 'Eurorack Modules: USB-C Power and USB Mixer - Bread Modular';
-const description = 'Open source Eurorack modules by Bread Modular: USB Power 15W, a USB-C power supply in 2 HP, and Multi Mix, a mixer with USB audio and MIDI. See them in 3D, buy them or download the files.';
+const title = 'Eurorack Modules: USB-C Power, USB Mixer, MIDI Controller - Bread Modular';
+const description = 'Open source Eurorack modules by Bread Modular: USB Power 15W, a USB-C power supply in 2 HP, Multi Mix, a mixer with USB audio and MIDI, and MCC, a MIDI controller with CV. See them in 3D, buy them or download the files.';
 
 export const metadata: Metadata = {
   title,
