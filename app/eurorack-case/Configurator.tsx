@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import {
   CASE_COLORS, CASE_COVERS, CASE_LAYOUTS, CASE_STANDS,
   cableHoldersFor, caseConfigToQuery, formatBytes, getCaseBom, getCaseFitTests, getCaseHardware, getCaseStand, getCaseSummary,
-  getPrototypeNote, normalizeCaseConfig,
+  getPrototypeNote, hasDockKit, normalizeCaseConfig,
   type BomLine, type CaseConfig, type CoverId,
 } from '@/lib/euro/case';
 import { casePrintList, getCaseSteps } from '@/lib/euro/case-guide';
@@ -105,6 +105,8 @@ export default function Configurator({ initial }: Props) {
   const prototypeNote = getPrototypeNote(config);
   const fitTests = getCaseFitTests(config);
   const docked = config.layout === 'docked';
+  const dockKit = hasDockKit(config);
+  const replaced = dockKit ? 'back' : null;   // the cover the dock receiver takes the place of
   const firstCover = layout.tilted ? 3 : 2;   // number of the first option after the layout and the stand
   const steps = useMemo(() => getCaseSteps(config), [config]);
   const stepIndex = steps.findIndex(s => s.id === stepId);
@@ -127,7 +129,7 @@ export default function Configurator({ initial }: Props) {
   async function downloadZip() {
     setDownload('working');
     try {
-      const folder = `bread-modular-case-${config.layout}${config.stand === 'quick' ? '-quick-release' : ''}`;
+      const folder = `bread-modular-case-${config.layout}${config.stand === 'quick' ? '-quick-release' : ''}${dockKit ? '-dock-kit' : ''}`;
       const prints = [...bom.map(line => ({ line, path: folder })), ...fitTests.map(line => ({ line, path: `${folder}/fit-test` }))];
       const files = await Promise.all(prints.map(async ({ line, path }) => {
         const response = await fetch(line.url);
@@ -222,9 +224,6 @@ export default function Configurator({ initial }: Props) {
                     </button>
                   ))}
                 </div>
-                {layout.stands.length === 1 && (
-                  <p className={styles.groupNote}>The {layout.name} case only goes on the screw-on stand. The quick-release stand is made for two rows.</p>
-                )}
               </fieldset>
             )}
 
@@ -236,8 +235,9 @@ export default function Configurator({ initial }: Props) {
                     <button
                       key={cover.id}
                       type="button"
-                      className={cover.id === config[side] ? styles.optionActive : styles.option}
-                      aria-pressed={cover.id === config[side]}
+                      className={cover.id === config[side] && side !== replaced ? styles.optionActive : styles.option}
+                      aria-pressed={cover.id === config[side] && side !== replaced}
+                      disabled={side === replaced}
                       onClick={() => change(side === 'front' ? { front: cover.id } : { back: cover.id })}
                     >
                       <CoverSwatch id={cover.id} />
@@ -252,11 +252,40 @@ export default function Configurator({ initial }: Props) {
                       : 'For the rear case. Its front is the dock slider.'}
                   </p>
                 )}
+                {side === replaced && (
+                  <p className={styles.groupNote}>
+                    Not needed: the dock receiver takes the place of the back cover. Switch off the slide-in dock
+                    in Extras to pick one.
+                  </p>
+                )}
               </fieldset>
             ))}
 
             <fieldset className={styles.group}>
               <legend><span>{firstCover + 2}</span> Extras</legend>
+              {layout.dockKit && (
+                <label className={styles.toggle}>
+                  <input type="checkbox" checked={config.dock} onChange={e => change({ dock: e.target.checked })} />
+                  <span>
+                    <strong>Slide-in dock</strong>{' '}
+                    <small>Two covers that join this case to another Single you already have. They slide into each other, one case behind the other.</small>
+                  </span>
+                </label>
+              )}
+              {dockKit && (
+                <div className={styles.dockKit}>
+                  <p>Print both covers and fit one in each case:</p>
+                  <ul>
+                    <li><strong>Receiver</strong> in the back of this case, in place of its back cover.</li>
+                    <li><strong>Slider</strong> in the front of your other Single, in place of its front cover.</li>
+                  </ul>
+                  <p>
+                    The other Single is see-through in the preview and is not in the print list. This case also works
+                    on its own: the receiver closes its back.
+                  </p>
+                  <p className={styles.prototype}><strong>Prototype</strong> {prototypeNote}</p>
+                </div>
+              )}
               <label className={canHoldCables ? styles.toggle : styles.toggleDisabled}>
                 <input type="checkbox" checked={config.cable} disabled={!canHoldCables} onChange={e => change({ cable: e.target.checked })} />
                 <span>
@@ -309,6 +338,7 @@ export default function Configurator({ initial }: Props) {
             <p className={styles.resultMeta}>
               {layout.cases} {layout.cases === 1 ? 'case' : 'cases'} ·{' '}
               {stand && layout.stands.length > 1 && `${stand.name} stand · `}
+              {dockKit && 'Slide-in dock · '}
               {summary.prints} parts to print · {summary.files} different files
             </p>
             <div className={styles.resultActions}>

@@ -56,7 +56,7 @@ function jsonLd(config: CaseConfig) {
   const layout = getCaseLayout(config.layout);
   const url = `${SITE}${layoutPath(layout.id)}`;
   const stand = config.stand === 'quick' ? getCaseStand(config) : null;
-  const name = `Bread Modular ${layout.name} 3D printed Eurorack case${stand ? ` with ${stand.name.toLowerCase()} stand` : ''}`;
+  const name = `Bread Modular ${layout.name} 3D printed Eurorack case${stand ? ` with ${stand.name.toLowerCase()} stand` : ''}${config.dock ? ' with slide-in dock' : ''}`;
   return {
     '@context': 'https://schema.org',
     '@graph': [

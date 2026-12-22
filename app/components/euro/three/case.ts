@@ -9,7 +9,7 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 import assemblyData from '@/lib/euro/case-assembly.json';
 import addonData from '@/lib/euro/case-assembly-addons.json';
 import {
-  RAIL_SOCKETS, STL_BASE, getCaseLayout, normalizeCaseConfig,
+  RAIL_SOCKETS, STL_BASE, getCaseLayout, hasDock, normalizeCaseConfig,
   type CaseConfig, type CaseTag, type LayoutId, type PartId,
 } from '@/lib/euro/case';
 import { PANEL_H } from '@/lib/euro/modules';
@@ -32,9 +32,29 @@ interface Assembly {
 const ASSEMBLY = assemblyData as unknown as Assembly;
 const ADDONS = addonData as unknown as Record<'docked' | 'angled-quick' | 'double-tier-quick', LayoutAssembly>;
 
+// The Studio on the quick-release stand: the double two tier with a whole quad set, as one rigid
+// piece, in place of its upper row. The cleats are on the front row of that set.
+function studioQuick(): LayoutAssembly {
+  const base = ADDONS['double-tier-quick'];
+  const { double, quad } = ASSEMBLY.layouts;
+  const upper = toMatrix(base.cases.find(entry => entry.name === 'upper_left')!.m);
+  const tilted = (m: Pose) => toPose(upper.clone().multiply(toMatrix(m)));
+  return {
+    cases: [
+      ...base.cases.filter(entry => entry.name.startsWith('lower')),
+      ...quad.cases.map(entry => ({ name: `upper_${entry.name}`, m: tilted(entry.m) })),
+    ],
+    parts: [
+      ...double.parts,
+      ...quad.parts.map(entry => ({ ...entry, m: tilted(entry.m) })),
+      ...base.parts.filter(entry => entry.part.startsWith('quick-')),
+    ],
+  };
+}
+
 function assemblyOf(config: CaseConfig): LayoutAssembly {
-  if (config.layout === 'docked') return ADDONS.docked;
-  if (config.stand === 'quick') return ADDONS[config.layout === 'angled' ? 'angled-quick' : 'double-tier-quick'];
+  if (config.layout === 'docked' || config.dock) return ADDONS.docked;   // with a dock kit, the rear one is the other Single
+  if (config.stand === 'quick') return config.layout === 'studio' ? studioQuick() : ADDONS[config.layout === 'angled' ? 'angled-quick' : 'double-tier-quick'];
   return ASSEMBLY.layouts[config.layout];
 }
 
@@ -71,6 +91,10 @@ function loadPart(id: PartId): Promise<THREE.BufferGeometry> {
 
 function toMatrix(m: Pose) {
   return new THREE.Matrix4().set(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], 0, 0, 0, 1);
+}
+
+function toPose(matrix: THREE.Matrix4): Pose {
+  return matrix.clone().transpose().elements.slice(0, 12);   // three.js keeps the columns
 }
 
 export interface CaseSlot {
@@ -112,6 +136,7 @@ export interface CaseModel {
   parts: CasePart[];
   hardware: CaseHardware[];
   bounds: THREE.Box3;
+  own: THREE.Box3;      // the same without the other case of a dock kit
   apart: THREE.Vector3[];   // the way of the second row to its place, as offsets in the CAD frame. Empty: it does not move
 }
 
@@ -125,7 +150,8 @@ function partTag(id: PartId): CaseTag {
   if (id.startsWith('joiner') || id.startsWith('quick-stand')) return 'stand';
   if (id === 'quick-cleat') return 'cleat';
   if (id === 'quick-thumbscrew') return 'thumbscrew';
-  if (id.startsWith('dock-')) return 'dock';
+  if (id === 'dock-receiver-cover') return 'dock-receiver';
+  if (id === 'dock-slider-cover') return 'dock-slider';
   if (id.includes('middle')) return 'middle';
   if (id.includes('side')) return 'side';
   if (id === 'cable-holder-cover') return 'cable-cover';
@@ -138,12 +164,12 @@ function partTag(id: PartId): CaseTag {
 
 // Bounding box from the vertices (a sample of them on the big meshes). The
 // boxes of the print files are no use here: many parts are printed turned.
-function measure(root: THREE.Object3D): THREE.Box3 {
+function measure(root: THREE.Object3D, without: CaseTag[] = []): THREE.Box3 {
   const box = new THREE.Box3();
   const point = new THREE.Vector3();
   root.traverse(object => {
     const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || without.includes(mesh.userData.tag)) return;
     const position = mesh.geometry.getAttribute('position');
     const step = Math.max(1, Math.floor(position.count / 4000));
     for (let i = 0; i < position.count; i += step) {
@@ -188,7 +214,8 @@ export interface CaseKit {
 
 function partsFor(config: CaseConfig): PartId[] {
   const layout = assemblyOf(config);
-  const ids = new Set<PartId>(['bottom-plate', 'rail', `cover-${config.front}`, `cover-${config.back}`]);
+  const ids = new Set<PartId>(['bottom-plate', 'rail', `cover-${config.front}`]);
+  if (!config.dock) ids.add(`cover-${config.back}`);
   layout.parts.forEach(p => ids.add(p.part));
   if (getCaseLayout(config.layout).braces) ids.add('top-brace-6hp');
   if (config.cable) ids.add('cable-holder-cover').add('cable-holder-comb-60');
@@ -198,6 +225,8 @@ function partsFor(config: CaseConfig): PartId[] {
 export function createCaseKit(): CaseKit {
   const body = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.7, metalness: 0.02 });
   const accent = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.6, emissive: 0xff7a1a, emissiveIntensity: 0.12 });
+  // The Single someone already has: there to show where the dock goes, not to print
+  const ghost = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.9, transparent: true, opacity: 0.22, depthWrite: false });
   const board = new THREE.MeshStandardMaterial({ color: 0x0b2216, roughness: 0.6 });
   const header = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.5 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.35, metalness: 0.9 });
@@ -242,11 +271,11 @@ export function createCaseKit(): CaseKit {
       return lift;
     };
     // A piece's group stays where it is here, so a frame's own matrix is its place in the CAD frame
-    const place = (parent: THREE.Object3D, id: PartId, pose: THREE.Matrix4) => {
-      const mesh = keep(new THREE.Mesh(geometry(id), body), partTag(id));
+    const place = (parent: THREE.Object3D, id: PartId, pose: THREE.Matrix4, other = false) => {
+      const mesh = keep(new THREE.Mesh(geometry(id), other ? ghost : body), other ? 'other-case' : partTag(id));
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(pose);
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.castShadow = mesh.receiveShadow = !other;
       parent.add(mesh);
       const part: CasePart = { id, mesh, parent: parent.matrix.clone(), home: parent.matrix.clone().multiply(pose) };
       parts.push(part);
@@ -278,7 +307,7 @@ export function createCaseKit(): CaseKit {
 
     // Which parts go with the second row: the ones closer to one of its cases than to one of the first row
     const quick = config.stand === 'quick';
-    const isSecond = (name: string) => (config.layout === 'docked' && name === 'rear') || (quick && name.startsWith('upper'));
+    const isSecond = (name: string) => (hasDock(config) && name === 'rear') || (quick && name.startsWith('upper'));
     const middle = new THREE.Vector3(INNER_W / 2, PANEL_H / 2, CASE_TOP / 2);
     const centres = layout.cases.map(entry => ({ second: isSecond(entry.name), at: middle.clone().applyMatrix4(toMatrix(entry.m)).setX(0) }));
     const goesWithSecond = (id: PartId, pose: THREE.Matrix4) => {
@@ -292,7 +321,8 @@ export function createCaseKit(): CaseKit {
 
     const panels = layout.parts.map(part => {
       const pose = toMatrix(part.m);
-      return place(piece(`${part.part}:${part.m.join()}`, goesWithSecond(part.part, pose)), part.part, pose);
+      const second = goesWithSecond(part.part, pose);
+      return place(piece(`${part.part}:${part.m.join()}`, second), part.part, pose, config.dock && second && part.part !== 'dock-slider-cover');
     })
       .filter(part => part.mesh.userData.tag === 'side' || part.mesh.userData.tag === 'middle');
     const inPanel: Owner = (_, point) => nearestPart(point, panels);
@@ -304,8 +334,13 @@ export function createCaseKit(): CaseKit {
       frame.matrix.copy(toMatrix(entry.m));
       piece(`case:${entry.m.join()}`, isSecond(entry.name)).add(frame);
 
-      place(frame, 'bottom-plate', toMatrix(ASSEMBLY.case['bottom-plate']));
-      const rails = ASSEMBLY.case.rail.map(rail => place(frame, 'rail', toMatrix(rail)));
+      const other = config.dock && entry.name === 'rear';
+      place(frame, 'bottom-plate', toMatrix(ASSEMBLY.case['bottom-plate']), other);
+      const rails = ASSEMBLY.case.rail.map(rail => place(frame, 'rail', toMatrix(rail), other));
+      if (other) {
+        place(frame, `cover-${config.front}`, toMatrix(COVER_BACK), true);   // its back cover stays: any pattern will do
+        return;
+      }
       const inRail: Owner = local => rails[local.y < PANEL_H / 2 ? 0 : 1];
 
       // The cable holder goes on the back of the top row
@@ -362,8 +397,8 @@ export function createCaseKit(): CaseKit {
     cad.position.set(-centre.x, 0, -centre.z);
     root.updateMatrixWorld(true);
     const upper = layout.cases.find(entry => entry.name.startsWith('upper'));
-    const apart = config.layout === 'docked' ? DOCK_PATH : quick && upper ? quickPath(upper.m) : [];
-    return { config, root, cad, slots, pieces, meshes, parts, hardware: fittings, bounds: measure(root), apart };
+    const apart = hasDock(config) ? DOCK_PATH : quick && upper ? quickPath(upper.m) : [];
+    return { config, root, cad, slots, pieces, meshes, parts, hardware: fittings, bounds: measure(root), own: measure(root, ['other-case', 'dock-slider']), apart };
   }
 
   return {
@@ -384,7 +419,7 @@ export function createCaseKit(): CaseKit {
     dispose() {
       // The STL geometry stays cached for the next visit; this frees its GPU buffers
       geometries.forEach(geometry => geometry.then(g => g.dispose()).catch(() => {}));
-      [body, accent, board, header, brass, steel, xray].forEach(material => material.dispose());
+      [body, accent, ghost, board, header, brass, steel, xray].forEach(material => material.dispose());
       [boardGeometry, headerGeometry, spacerGeometry, screwGeometry].forEach(shape => shape.dispose());
     },
   };

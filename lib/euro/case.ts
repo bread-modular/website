@@ -15,16 +15,18 @@ export interface CaseConfig {
   front: CoverId;
   back: CoverId;
   cable: boolean;
+  dock: boolean;    // Single only: the two dock covers that join it to another Single
   color: ColorId;
 }
 
 // What the 3D preview can show or highlight on its own: printed parts by role,
-// the hardware, and the modules.
+// the hardware, the modules, and the Single a dock kit joins this one to, which is
+// not part of the print list.
 export type CaseTag =
-  | 'side' | 'middle' | 'rail' | 'cover' | 'dock' | 'bottom' | 'stand' | 'cleat' | 'thumbscrew' | 'brace' | 'cable-cover' | 'cable-comb'
+  | 'side' | 'middle' | 'rail' | 'cover' | 'dock-receiver' | 'dock-slider' | 'bottom' | 'stand' | 'cleat' | 'thumbscrew' | 'brace' | 'cable-cover' | 'cable-comb'
   | 'spacer-top' | 'spacer-end' | 'spacer-bottom' | 'spacer-stand'
   | 'screw-rail' | 'screw-bottom' | 'screw-stand'
-  | 'bus' | 'modules';
+  | 'bus' | 'modules' | 'other-case';
 
 // How the 3D preview lays the parts out: the built case, the printed parts on
 // print beds, parts on the table before they are joined, or the hardware to order.
@@ -48,13 +50,14 @@ export interface CaseLayout {
   braces: number;       // top braces it needs: one over every middle frame, wherever two cases sit side by side
   covers: number;       // front covers, and as many back covers: the two rows of a fused set have none between them, docked cases have the dock there
   cableHolders: number; // cable holders it can take on the bolt-on stand (0 = not available)
+  dockKit?: boolean;    // can take the dock covers that join it to a case someone already has
 }
 
 export const CASE_LAYOUTS: CaseLayout[] = [
   {
     id: 'single', name: 'Single', tagline: '1 case · 42 HP',
     description: 'One 42 HP skiff. Two side panels, two rails, a bottom plate and two slide-in covers.',
-    cases: 1, hp: 42, rows: 1, tilted: false, stands: [], braces: 0, covers: 1, cableHolders: 0,
+    cases: 1, hp: 42, rows: 1, tilted: false, stands: [], braces: 0, covers: 1, cableHolders: 0, dockKit: true,
   },
   {
     id: 'docked', name: 'Docked', tagline: '2 cases · 84 HP',
@@ -83,8 +86,8 @@ export const CASE_LAYOUTS: CaseLayout[] = [
   },
   {
     id: 'studio', name: 'Studio', tagline: '6 cases · 252 HP',
-    description: 'A double row flat on the desk with a quad set behind it at 60 degrees, on the screw-on side stands.',
-    cases: 6, hp: 252, rows: 3, tilted: true, stands: ['bolt'], braces: 3, covers: 4, cableHolders: 2,
+    description: 'A double row flat on the desk with a quad set leaning back behind it on two side stands: screwed on at 60 degrees, or quick release at 70 degrees.',
+    cases: 6, hp: 252, rows: 3, tilted: true, stands: ['bolt', 'quick'], braces: 3, covers: 4, cableHolders: 2,
   },
 ];
 
@@ -92,7 +95,7 @@ export interface CaseStand {
   id: StandId;
   name: string;
   tilt: number;         // degrees the upper row leans back
-  gap: number;          // mm of clear space between the two rows
+  gap: number;          // mm of clear space between the lower row and the one above it
   description: string;
 }
 
@@ -132,6 +135,7 @@ export const DEFAULT_CASE_CONFIG: CaseConfig = {
   front: 'honeycomb',
   back: 'solid',
   cable: false,
+  dock: false,
   color: 'black',
 };
 
@@ -203,6 +207,16 @@ export function cableHoldersFor(config: CaseConfig): number {
   return getCaseStand(config)?.id === 'bolt' ? getCaseLayout(config.layout).cableHolders : 0;
 }
 
+// The Single with the dock covers for another Single
+export function hasDockKit(config: CaseConfig): boolean {
+  return config.dock && !!getCaseLayout(config.layout).dockKit;
+}
+
+// Two cases that slide into each other: both in the print list, or this one and one from before
+export function hasDock(config: CaseConfig): boolean {
+  return config.layout === 'docked' || hasDockKit(config);
+}
+
 function pick<T extends string>(value: string | null | undefined, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
@@ -218,6 +232,7 @@ export function parseCaseConfig(params: URLSearchParams): CaseConfig {
     front: pick(params.get('front'), CASE_COVERS.map(c => c.id), d.front),
     back: pick(params.get('back'), CASE_COVERS.map(c => c.id), d.back),
     cable: params.get('cable') === '1',
+    dock: params.get('dock') === '1',
     color: pick(params.get('color'), CASE_COLORS.map(c => c.id), d.color),
   };
   return normalizeCaseConfig(config);
@@ -228,6 +243,7 @@ export function normalizeCaseConfig(config: CaseConfig): CaseConfig {
     ...config,
     stand: getCaseStand(config)?.id ?? DEFAULT_CASE_CONFIG.stand,
     cable: config.cable && cableHoldersFor(config) > 0,
+    dock: hasDockKit(config),
   };
 }
 
@@ -235,6 +251,7 @@ export function caseConfigToQuery(config: CaseConfig): string {
   const params = new URLSearchParams({ layout: config.layout, front: config.front, back: config.back });
   if (config.stand !== DEFAULT_CASE_CONFIG.stand) params.set('stand', config.stand);
   if (config.cable) params.set('cable', '1');
+  if (config.dock) params.set('dock', '1');
   if (config.color !== DEFAULT_CASE_CONFIG.color) params.set('color', config.color);
   return params.toString();
 }
@@ -283,16 +300,21 @@ export function getCaseBom(input: CaseConfig): BomLine[] {
 
   const holders = config.cable ? cableHoldersFor(config) : 0;
   add(`cover-${config.front}`, layout.covers);
-  add(`cover-${config.back}`, layout.covers - holders);
+  add(`cover-${config.back}`, layout.covers - holders - (config.dock ? 1 : 0));   // the dock receiver closes the back of a Single
   if (config.layout === 'docked') {
     add('dock-receiver-cover', 1, 'Back cover of the front case');
     add('dock-slider-cover', 1, 'Front cover of the rear case');
+  } else if (config.dock) {
+    add('dock-receiver-cover', 1, 'Replaces the back cover of this case');
+    add('dock-slider-cover', 1, 'Replaces the front cover of your other Single');
   }
 
   if (config.stand === 'quick') {
     add('quick-stand-left', 1);
     add('quick-stand-right', 1);
-    add('quick-cleat', 4, 'Stay on the cases, one on every outer side');
+    add('quick-cleat', 4, config.layout === 'studio'
+      ? 'Stay on the cases: two on the lower row, two on the front row of the upper set'
+      : 'Stay on the cases, one on every outer side');
     add('quick-thumbscrew', 4, 'Lock the plates to the cleats');
   } else if (layout.tilted) {
     add('joiner-left', 1);
@@ -313,7 +335,7 @@ function bomLine(id: PartId, qty: number, note?: string): BomLine {
 
 // Test pieces to print before the real parts. They are no part of the case.
 export function getCaseFitTests(config: CaseConfig): BomLine[] {
-  if (config.layout === 'docked') return [bomLine('dock-fit-receiver', 1), bomLine('dock-fit-slider', 1)];
+  if (hasDock(config)) return [bomLine('dock-fit-receiver', 1), bomLine('dock-fit-slider', 1)];
   if (getCaseStand(config)?.id === 'quick') {
     return [bomLine('quick-fit-cleat', 1), bomLine('quick-fit-channel', 1, 'Test it with one of the four thumbscrews')];
   }
@@ -322,7 +344,7 @@ export function getCaseFitTests(config: CaseConfig): BomLine[] {
 
 // What to know before printing a part that is not test-printed yet
 export function getPrototypeNote(config: CaseConfig): string | null {
-  return getCaseLayout(config.layout).prototype
+  return hasDock(config)
     ? 'The dock is checked in CAD, but not test-printed or load-rated. Print the two fit tests first. Both cases must stand on the desk: never lift, hang or stack them by the dock.'
     : null;
 }
@@ -397,7 +419,7 @@ export function getCaseHardware(input: CaseConfig): HardwareLine[] {
       kind: 'foot', label: '3M rubber foot', detail: '12 x 12 mm, adhesive',
     },
   ];
-  if (config.layout === 'docked') {
+  if (hasDock(config)) {
     lines.push(
       {
         qty: 1, optional: true, item: 'M3 x 35 mm socket head screw',
