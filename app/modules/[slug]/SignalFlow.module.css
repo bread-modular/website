@@ -1,12 +1,14 @@
+/* Sizes, weights and colours follow the rest of the product page: the 3D viewer
+   for the stage, the specs and downloads for the panel. */
 .flow {
-  --audio: #ee6a12;
+  --audio: #e8691b;
   --midi: #9a6bf2;
-  --plate: #131315;
+  --plate: #17181a;
   margin-top: 24px;
   border: 1px solid var(--line);
   border-radius: 24px;
   overflow: hidden;
-  min-height: 676px;   /* the tallest scenario, so choosing one does not move the page */
+  min-height: 660px;   /* the tallest scenario, so choosing one does not move the page */
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
@@ -15,11 +17,13 @@
 }
 
 .stage {
+  container-type: inline-size;
   grid-area: stage;
   display: flex;
   align-items: center;
-  padding: 20px 16px;
-  background: radial-gradient(110% 90% at 45% 35%, #ffffff 0%, #f7f7f4 60%, #eeeeea 100%);
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(120% 90% at 50% 20%, #ffffff 0%, #f4f4f2 55%, #e9e9e6 100%);
   border-right: 1px solid var(--line);
 }
 
@@ -28,34 +32,35 @@
 .scenes {
   grid-area: scenes;
   display: grid;
-  gap: 4px;
-  padding: 20px 20px 0;
+  gap: 2px;
+  padding: 16px 16px 14px;
+  border-bottom: 1px solid var(--line);
 }
 
 .scenes button {
-  min-height: 46px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 9px;
   background: none;
   color: var(--ink-soft);
   font: inherit;
-  font-size: 1.0625rem;
-  font-weight: 550;
-  letter-spacing: -0.01em;
+  font-size: 0.875rem;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 
 .scenes button:hover {
-  background: var(--paper-soft);
   color: var(--ink);
 }
 
 .scenes button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
+  border-color: var(--line);
+  background: var(--paper-soft);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .flow button:focus-visible,
@@ -68,142 +73,65 @@
 
 .info {
   grid-area: info;
-  padding: 18px 20px 20px;
+  padding: 18px 28px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
-.play {
+.controls {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.controls button {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 50px;
-  border: 1px solid #b94700;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: #b94700;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.play:hover {
-  background: #a03d00;
-}
-
-.play[data-playing='true'] {
   background: var(--paper);
-  color: #a03d00;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.controls button:hover {
+  border-color: var(--ink);
+}
+
+.controls .play {
+  min-width: 142px;   /* the same for Play and Stop */
+  border-color: var(--ink-faint);
 }
 
 .play svg {
-  width: 14px;
-  height: 14px;
-  fill: currentColor;
-}
-
-.info h3 {
-  padding: 0 4px;
-  font-size: 1.25rem;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-}
-
-.steps {
-  margin-top: 10px;
-  padding: 0 4px;
-}
-
-.steps li {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: start;
-  padding: 7px 0;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  transition: opacity 0.3s;
-}
-
-.steps li[data-lit='false'] {
-  opacity: 0.35;
-}
-
-.steps a {
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.number {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--audio);
-  border-radius: 50%;
-  font-size: 0.8125rem;
-  font-weight: 650;
-  line-height: 1;
-}
-
-.midi .number {
-  border-color: var(--midi);
-  border-style: dotted;
-}
-
-.steps small {
-  padding-top: 3px;
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  color: #b94700;
-}
-
-.steps .midi small {
-  color: #6b3fc4;
-}
-
-.note {
-  padding: 0 4px;
-  font-size: 0.875rem;
-  color: var(--ink-soft);
+  width: 11px;
+  height: 11px;
+  fill: var(--audio);
 }
 
 .effects {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.effects button {
   display: flex;
-  align-items: center;
-  justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
+}
+
+.controls .effects button[aria-pressed='false'] {
   color: var(--ink-soft);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 550;
-  cursor: pointer;
 }
 
-.effects button span {
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--ink-faint);
+.effects span {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--ink-faint);
   border-radius: 50%;
-}
-
-.effects button[aria-pressed='true'] {
-  border-color: var(--audio);
-  color: var(--ink);
 }
 
 .effects button[aria-pressed='true'] span {
@@ -211,13 +139,93 @@
   background: var(--audio);
 }
 
-/* The two settings as the firmware page shows them (app/firmwares/apps/multi-mix) */
+.info h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.steps {
+  margin-top: 8px;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  line-height: 20px;
+  transition: opacity 0.3s;
+}
+
+.steps li:first-child {
+  border-top: 0;
+}
+
+.steps li[data-lit='false'] {
+  opacity: 0.4;
+}
+
+.steps a,
+.settings a {
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-faint);
+  text-underline-offset: 3px;
+}
+
+.steps a:hover,
+.settings a:hover {
+  text-decoration-color: var(--ink);
+}
+
+.number {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--audio);
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
+.midi .number {
+  border-color: var(--midi);
+}
+
+.steps small {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  color: #b04a08;
+}
+
+.steps .midi small {
+  color: #7347c9;
+}
+
+.note {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* The two settings of the firmware page (app/firmwares/apps/multi-mix) */
 .settings {
   padding: 14px;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #1a1a19;
-  color: #f0efec;
+  background: var(--paper-soft);
   font-size: 0.8125rem;
+}
+
+.instruction {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 600;
 }
 
 .settings p {
@@ -230,39 +238,36 @@
 
 .settings small {
   display: block;
-  color: #c3c2b7;
-  font-size: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  color: var(--ink-soft);
 }
 
 .choice {
   display: flex;
   overflow: hidden;
-  border: 1px solid #34342f;
-  border-radius: 5px;
-  color: #a5a49a;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 0.75rem;
 }
 
 .choice > * {
-  padding: 3px 8px;
+  padding: 3px 9px;
 }
 
 .choice strong {
-  background: #e3a443;
-  color: #1a1408;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 550;
 }
 
 .settings a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  color: #e3a443;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.flow .settings a:focus-visible {
-  outline-color: #fff;
+  min-height: 28px;
 }
 
 .hidden {
@@ -275,13 +280,33 @@
 
 /* The drawing */
 
+/* Its units shrink with the stage, so narrow stages get larger letters and lines */
 .drawing {
+  --line-width: 1.75px;
+  --number: 8px;
   display: block;
   width: 100%;
+  max-width: 570px;
   height: auto;
   text-rendering: geometricPrecision;
-  font-size: 14px;
-  font-weight: 550;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+@container (max-width: 480px) {
+  .drawing {
+    --line-width: 2px;
+    --number: 9px;
+    font-size: 12px;
+  }
+}
+
+@container (max-width: 400px) {
+  .drawing {
+    --line-width: 2.5px;
+    --number: 10.5px;
+    font-size: 14px;
+  }
 }
 
 .plate {
@@ -290,7 +315,8 @@
 
 .brand {
   fill: #8b8d93;
-  font-size: 13px;
+  font-family: var(--mono);
+  font-size: 0.85em;
   letter-spacing: 0.12em;
 }
 
@@ -301,13 +327,19 @@
 }
 
 .jackLabel {
-  font-size: 13px;
+  font-size: 0.93em;
+}
+
+.jackLabel,
+.rows text,
+.badge text {
+  dominant-baseline: central;
 }
 
 .rows text {
   paint-order: stroke;
   stroke: var(--plate);
-  stroke-width: 6px;
+  stroke-width: 5px;
 }
 
 .caption {
@@ -316,14 +348,14 @@
 
 .wire path {
   fill: none;
-  stroke-width: 3.5;
+  stroke-width: var(--line-width);
   stroke-linejoin: round;
   stroke: #56575c;
 }
 
 .wire .halo {
   stroke: var(--plate);
-  stroke-width: 8;
+  stroke-width: calc(var(--line-width) + 4px);
 }
 
 .audio[data-lit='true'] .line {
@@ -332,9 +364,9 @@
 
 .midi .line,
 .midi .dots {
-  stroke-width: 4;
+  stroke-width: calc(var(--line-width) + 0.5px);
   stroke-linecap: round;
-  stroke-dasharray: 0.1 7.9;
+  stroke-dasharray: 0.1 5.9;
 }
 
 .midi[data-lit='true'] .line,
@@ -344,9 +376,8 @@
 
 .wire .pulse {
   stroke: #fff;
-  stroke-width: 3;
   stroke-linecap: round;
-  stroke-dasharray: 5 19;
+  stroke-dasharray: 4 20;
   animation: flow 0.8s linear infinite;
 }
 
@@ -372,14 +403,14 @@
 
 .jack circle,
 .jackLit circle {
-  fill: #6a6b70;
-  stroke: #46474b;
+  fill: #3a3b3f;
+  stroke: #5a5b60;
   stroke-width: 1;
 }
 
 .jackLit circle {
-  fill: #e4e4e2;
-  stroke: #9b9ca0;
+  fill: #c9cacc;
+  stroke: #8b8d93;
 }
 
 .jack circle + circle,
@@ -389,36 +420,36 @@
 }
 
 .knob circle {
-  fill: #3b3c41;
+  fill: #2b2c30;
   stroke: #6a6b70;
 }
 
 .knob path {
   stroke: #fff;
-  stroke-width: 2.5;
+  stroke-width: 1.5;
   stroke-linecap: round;
 }
 
 .knobWhite circle {
-  fill: #f3f1ea;
+  fill: #eceae3;
+  stroke: #b9b8b2;
 }
 
 .knobWhite path {
   stroke: #0b0b0c;
-  stroke-width: 3;
+  stroke-width: 1.75;
   stroke-linecap: round;
 }
 
 .knobs {
   fill: none;
   stroke: #56575c;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-dasharray: 0.1 6;
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
 }
 
 .knobs[data-lit='true'] {
-  fill: rgb(154 107 242 / 0.14);
+  fill: rgb(154 107 242 / 0.12);
   stroke: var(--midi);
 }
 
@@ -426,14 +457,14 @@
 .effect rect {
   fill: #fff;
   stroke: #cfcfca;
-  stroke-width: 1.5;
+  stroke-width: 1;
 }
 
 .source path,
 .effect path {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.5;
+  stroke: var(--ink-soft);
+  stroke-width: 1.25;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -449,14 +480,14 @@
 
 .speaker rect,
 .speakerOn rect {
-  fill: #2a2b2f;
+  fill: #fff;
+  stroke: #cfcfca;
 }
 
 .speaker circle,
 .speakerOn circle {
-  fill: #55575c;
-  stroke: #8b8d93;
-  stroke-width: 2;
+  fill: none;
+  stroke: var(--ink-faint);
 }
 
 .speakerOn .cone {
@@ -467,7 +498,7 @@
 }
 
 @keyframes cone {
-  0% { transform: scale(1.12); }
+  0% { transform: scale(1.06); }
   60%, 100% { transform: scale(1); }
 }
 
@@ -480,9 +511,9 @@
 }
 
 .screen {
-  fill: #1d1e22;
+  fill: var(--plate);
   stroke: #b9babd;
-  stroke-width: 3;
+  stroke-width: 1.5;
 }
 
 .base {
@@ -490,7 +521,7 @@
 }
 
 .track rect {
-  fill: #2c2d33;
+  fill: #222327;
 }
 
 .track circle {
@@ -501,7 +532,7 @@
 .waves {
   fill: none;
   stroke: var(--audio);
-  stroke-width: 2;
+  stroke-width: 1.25;
   stroke-linecap: round;
 }
 
@@ -523,7 +554,7 @@
 }
 
 .plugin rect {
-  fill: #2f3037;
+  fill: #26272b;
 }
 
 .plugin text {
@@ -532,18 +563,20 @@
 
 .plugin path {
   fill: none;
-  stroke: #d5d6da;
-  stroke-width: 2.5;
+  stroke: #b9babd;
+  stroke-width: 1.25;
   stroke-linecap: round;
 }
 
 .plugin .output {
   fill: #ff9a55;
+  font-family: var(--mono);
+  font-size: 0.9em;
 }
 
 .fader path {
   stroke: #55575c;
-  stroke-width: 3;
+  stroke-width: 1.5;
   stroke-linecap: round;
 }
 
@@ -574,24 +607,27 @@
 }
 
 .usb rect {
-  fill: #dcdcd9;
-  stroke: #b9babd;
+  fill: #fff;
+  stroke: #cfcfca;
 }
 
 .usb text {
-  font-size: 13px;
+  font-size: 0.93em;
+  dominant-baseline: central;
   fill: var(--ink);
 }
 
 .badge circle {
+  r: var(--number);
   fill: #fff;
   stroke: #8b8d93;
-  stroke-width: 2.5;
+  stroke-width: 1.25;
 }
 
 .badge text {
   fill: var(--ink);
-  font-weight: 700;
+  font-family: var(--mono);
+  font-size: 0.93em;
 }
 
 .badge[data-lit='true'].audio circle {
@@ -613,30 +649,44 @@
 
   .scenes {
     grid-template-columns: 1fr 1fr;
-    padding: 10px;
+    padding: 8px;
   }
 
   .scenes button {
     min-height: 44px;
     padding: 0 6px;
-    font-size: 0.9375rem;
+    font-size: 0.8125rem;
     text-align: center;
   }
 
   .stage {
-    padding: 10px 4px;
+    padding: 12px 6px;
     border-right: 0;
-    border-block: 1px solid var(--line);
-  }
-
-  .drawing {
-    max-width: 600px;
-    margin: 0 auto;
+    border-bottom: 1px solid var(--line);
   }
 
   .info {
-    padding: 12px 14px 16px;
-    gap: 12px;
+    padding: 14px 16px 18px;
+    gap: 16px;
+  }
+
+  .controls button,
+  .settings a {
+    min-height: 44px;
+  }
+
+  .controls,
+  .effects {
+    gap: 6px;
+  }
+
+  .controls button {
+    gap: 7px;
+    padding: 0 10px;
+  }
+
+  .settings {
+    padding-bottom: 4px;
   }
 }
 
