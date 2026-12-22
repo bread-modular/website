@@ -20,6 +20,38 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Module store
+
+`/modules` lists the Eurorack modules, `/modules/<slug>` sells one. Texts, specs and the download list are in
+`lib/euro/products.ts`, the files in `public/downloads/<slug>/`, the Multi Mix signal flow in
+`lib/euro/multi-mix-flow.ts`.
+
+How a module is bought is set in the server's environment (in Vercel: Project Settings, Environment Variables):
+
+| Variable | Example |
+|---|---|
+| `STORE_USB_POWER_15W_CHECKOUT_URL`, `STORE_MULTI_MIX_CHECKOUT_URL` | `https://buy.stripe.com/...` |
+| `STORE_USB_POWER_15W_PRICE`, `STORE_MULTI_MIX_PRICE` | `USD 129.00` |
+
+- All are optional. The checkout link is a page hosted by the payment provider (a Stripe Payment Link, for example).
+  It must be `https`. With it, the button is **Buy now** and opens that page.
+- Without a link the button is **Buy by email**: an order request to hello@breadmodular.com, prefilled.
+- The price is a three letter currency code, a space and the amount. Use the same amount as the checkout page.
+  Without it the page shows no price.
+- A value that is not valid is ignored, and the server log says so.
+- The pages are built ahead of time: **build and deploy again after a change**.
+
+Check the store with `npm run test:store` (Node 22.18 or newer).
+
+### Before the first units ship
+
+- [ ] Set the checkout links and prices above, or keep the order by email and make sure hello@breadmodular.com is read.
+- [ ] USB Power 15W: load, heat, noise and start-up tests. Then replace "Not rated yet" with the tested current per rail.
+- [ ] Multi Mix: replace the USB IDs `1209:0005` and `1209:0006` in the firmware and bootloader. They are shared
+      pid.codes test IDs, for development only.
+- [ ] Multi Mix: test the MIDI IN jack with a MIDI source, and measure the current it draws.
+- [ ] Update the texts under "Before you order" in `lib/euro/products.ts`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

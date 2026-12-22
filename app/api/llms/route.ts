@@ -2,6 +2,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { CASE_LAYOUTS, DEFAULT_CASE_CONFIG } from '@/lib/euro/case';
 import { FIRMWARES, firmwareTitle } from '@/lib/euro/firmwares';
+import { PRODUCTS, productPath } from '@/lib/euro/products';
 
 // Simple YAML frontmatter parser
 function parseFrontmatter(content: string): { title: string, desc?: string } {
@@ -107,11 +108,13 @@ export async function GET() {
   const out = [
     '# Bread Modular',
     '',
-    '> Eurorack Made Affordable. Bread Modular makes Eurorack modules (launching in 2027) and a 3D printed',
+    '> Eurorack Made Affordable. Bread Modular makes Eurorack modules (the full system launches in 2027) and a 3D printed',
     '> Eurorack case with free STL files. Bread Modular Original, the earlier non-Eurorack platform, is documented below.',
     '',
     section('Eurorack', [
       { url: '/', title: 'Bread Modular', desc: 'Eurorack Made Affordable: what is available today.' },
+      { url: '/modules', title: 'Eurorack modules', desc: 'The modules you can order, with 3D views, specs and design files.' },
+      ...PRODUCTS.map(product => ({ url: productPath(product), title: product.name, desc: `${product.description} ${product.status}` })),
       ...CASE_LAYOUTS.map(layout => ({
         url: layout.id === DEFAULT_CASE_CONFIG.layout ? '/eurorack-case' : `/eurorack-case?layout=${layout.id}`,
         title: `3D printed Eurorack case: ${layout.name} (${layout.cases} ${layout.cases === 1 ? 'case' : 'cases'}, ${layout.hp} HP)`,
