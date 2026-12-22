@@ -43,7 +43,7 @@ export const PRODUCTS: Product[] = [
     description: 'A 2 HP Eurorack power supply that runs from a 9 V USB-C PD charger: +12 V, -12 V and +5 V on a keyed 16-pin header.',
     highlights: [
       { title: 'All three rails', text: '+12 V, -12 V and +5 V from one USB-C cable.' },
-      { title: 'Low-noise ±12 V', text: 'Linear regulators clean up both 12 V rails.' },
+      { title: 'Linear-regulated ±12 V', text: 'Both 12 V rails have linear regulators.' },
       { title: 'Protected input', text: 'An electronic fuse, with a retry button on the panel.' },
     ],
     specs: [
@@ -97,7 +97,7 @@ export const PRODUCTS: Product[] = [
         ],
       },
     ],
-    downloadNote: 'No board supplier has accepted the manufacturing files yet. Review them before you order boards. Licences are inside each zip.',
+    downloadNote: 'Review the manufacturing files before you order boards. Licences are inside each zip.',
   },
   {
     slug: 'multi-mix',
@@ -106,7 +106,7 @@ export const PRODUCTS: Product[] = [
     tagline: 'Mix on stage. Record every track.',
     description: 'A 20 HP Eurorack mixer with four channels, two effect sends and returns, a 6 in / 4 out USB audio interface and knobs that send MIDI.',
     highlights: [
-      { title: 'Four channels, two effects', text: 'VOL, SEND A and SEND B on every channel, plus two returns.' },
+      { title: 'Four channels, two effect sends', text: 'VOL, SEND A and SEND B on every channel, plus two returns.' },
       { title: 'USB audio interface', text: 'Six tracks to your computer, four channels back.' },
       { title: 'Knobs are MIDI controls', text: 'Map them once and your DAW faders follow.' },
     ],
@@ -159,7 +159,7 @@ export const PRODUCTS: Product[] = [
         ],
       },
     ],
-    downloadNote: 'The manufacturing files are a prototype set that no board supplier has accepted yet. Review them before you order boards. Licences are inside each zip.',
+    downloadNote: 'The manufacturing files are a prototype set. Review them before you order boards. Licences are inside each zip.',
   },
 ];
 
