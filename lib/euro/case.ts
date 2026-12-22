@@ -94,7 +94,6 @@ export interface CaseStand {
   tilt: number;         // degrees the upper row leans back
   gap: number;          // mm of clear space between the two rows
   description: string;
-  prototype?: boolean;
 }
 
 export const CASE_STANDS: CaseStand[] = [
@@ -103,7 +102,7 @@ export const CASE_STANDS: CaseStand[] = [
     description: 'Two plates fixed with 16 screws. For a case that stays on the desk.',
   },
   {
-    id: 'quick', name: 'Quick release', tilt: 70, gap: 51, prototype: true,
+    id: 'quick', name: 'Quick release', tilt: 70, gap: 51,
     description: 'Plates slide on and lock by hand. Comes apart without tools, for a case you take with you.',
   },
 ];
@@ -202,12 +201,6 @@ export function getCaseStand(config: CaseConfig): CaseStand | null {
 // on the 70 degree stand it would sit at the wrong angle.
 export function cableHoldersFor(config: CaseConfig): number {
   return getCaseStand(config)?.id === 'bolt' ? getCaseLayout(config.layout).cableHolders : 0;
-}
-
-// The part of the case that is checked in CAD but not test-printed yet
-export function getPrototypePart(config: CaseConfig): 'dock' | 'stand' | null {
-  if (getCaseLayout(config.layout).prototype) return 'dock';
-  return getCaseStand(config)?.prototype ? 'stand' : null;
 }
 
 function pick<T extends string>(value: string | null | undefined, allowed: readonly T[], fallback: T): T {
@@ -320,22 +313,18 @@ function bomLine(id: PartId, qty: number, note?: string): BomLine {
 
 // Test pieces to print before the real parts. They are no part of the case.
 export function getCaseFitTests(config: CaseConfig): BomLine[] {
-  switch (getPrototypePart(config)) {
-    case 'dock': return [bomLine('dock-fit-receiver', 1), bomLine('dock-fit-slider', 1)];
-    case 'stand': return [bomLine('quick-fit-cleat', 1), bomLine('quick-fit-channel', 1, 'Test it with one of the four thumbscrews')];
-    default: return [];
+  if (config.layout === 'docked') return [bomLine('dock-fit-receiver', 1), bomLine('dock-fit-slider', 1)];
+  if (getCaseStand(config)?.id === 'quick') {
+    return [bomLine('quick-fit-cleat', 1), bomLine('quick-fit-channel', 1, 'Test it with one of the four thumbscrews')];
   }
+  return [];
 }
 
 // What to know before printing a part that is not test-printed yet
 export function getPrototypeNote(config: CaseConfig): string | null {
-  switch (getPrototypePart(config)) {
-    case 'dock':
-      return 'The dock is checked in CAD, but not test-printed or load-rated. Print the two fit tests first. Both cases must stand on the desk: never lift, hang or stack them by the dock.';
-    case 'stand':
-      return 'The quick-release stand is checked in CAD, but not test-printed or load-rated. Print the two fit tests and one thumbscrew first. It is for a desk: never carry the joined cases by the plates.';
-    default: return null;
-  }
+  return getCaseLayout(config.layout).prototype
+    ? 'The dock is checked in CAD, but not test-printed or load-rated. Print the two fit tests first. Both cases must stand on the desk: never lift, hang or stack them by the dock.'
+    : null;
 }
 
 export interface HardwareLine {

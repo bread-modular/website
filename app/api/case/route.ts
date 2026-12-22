@@ -51,7 +51,7 @@ export async function GET(req: Request) {
     options: {
       layout: CASE_LAYOUTS.map(l => ({ id: l.id, name: l.name, cases: l.cases, hp: l.hp, topBraces: l.braces, stand: l.stands, cable: l.cableHolders > 0, prototype: l.prototype })),
       stand: CASE_STANDS.map(s => ({
-        id: s.id, name: s.name, tiltDegrees: s.tilt, gapMm: s.gap, description: s.description, prototype: s.prototype,
+        id: s.id, name: s.name, tiltDegrees: s.tilt, gapMm: s.gap, description: s.description,
         cable: cableHoldersFor({ ...config, layout: 'angled', stand: s.id }) > 0,
       })),
       front: CASE_COVERS.map(c => c.id),
