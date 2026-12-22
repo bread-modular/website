@@ -9,6 +9,7 @@ import { PRODUCTS, downloadUrl } from '../lib/euro/products.ts';
 import { FIRMWARES } from '../lib/euro/firmwares.ts';
 import { SCENES } from '../app/modules/[slug]/scenes.ts';
 import { VIEWS } from '../app/modules/[slug]/SignalFlowGeometry.ts';
+import { CHAIN } from '../app/modules/[slug]/MccChainGeometry.ts';
 import { MIX, startDemo } from '../app/modules/[slug]/SignalFlowAudio.ts';
 import settingsPage from '../app/firmwares/apps/multi-mix/markup.ts';
 import nextConfig from '../next.config.ts';
@@ -145,6 +146,32 @@ test('links in the workflows go to a module page', () => {
   const links = SCENES.flatMap(({ steps }) => steps.flatMap(({ link }) => link ?? []));
   assert.deepEqual(links, [{ href: '/modules/mcc', label: 'MCC' }]);
   for (const { href } of links) assert.ok(PRODUCTS.some(({ slug }) => href === `/modules/${slug}`), href);
+});
+
+test('MCC is sold with its black blank panel, and up to three together', () => {
+  const mcc = PRODUCTS.find(({ slug }) => slug === 'mcc');
+  assert.equal(mcc.specs.find(({ label }) => label === 'Front panel').value, 'Black and blank, 3D printed, included');
+  assert.match(mcc.specs.find(({ label }) => label === 'Chaining').value, /Up to 3, for 12 controls/);
+  assert.doesNotMatch(JSON.stringify(mcc), /label+ed/i, 'there is no labelled panel to choose');
+});
+
+test('the MCC chain goes from each MIDI OUT to the next MIDI IN, and into Multi Mix', () => {
+  const { holes } = JSON.parse(readFileSync(`${root}lib/euro/panels.json`, 'utf8')).mcc;
+  const [midiIn, midiOut] = ['j1', 'j2'].map(id => holes.find(hole => hole.id === id));
+  const mixIn = { x: 94.85, y: 67.9 };   // MIDI IN on the Multi Mix panel
+  assert.ok(midiIn.x < midiOut.x);
+  for (const [view, { mcc, mix, arrows }] of Object.entries(CHAIN)) {
+    assert.ok(existsSync(`${root}public/images/mcc-chain/${view}.webp`), view);
+    assert.equal(mcc.length, 3);
+    assert.equal(arrows.length, 3);
+    arrows.forEach((lead, i) => {
+      const from = [mcc[i][0] + midiOut.x, mcc[i][1] + midiOut.y];
+      const to = i < 2 ? [mcc[i + 1][0] + midiIn.x, mcc[i + 1][1] + midiIn.y] : [mix[0] + mixIn.x, mix[1] + mixIn.y];
+      const away = ([x, y], [jx, jy]) => Math.hypot(x - jx, y - jy);
+      assert.ok(away(lead[0], from) < 15, `${view} ${i} starts at MIDI OUT`);
+      assert.ok(away(lead.at(-1), to) < 15, `${view} ${i} ends at MIDI IN`);
+    });
+  }
 });
 
 test('the Local Mix sound is wired like the firmware: sends after VOL, returns only into MAIN', t => {

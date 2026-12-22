@@ -10,6 +10,7 @@ import { PRODUCTS, downloadUrl, getProduct, productPath, socialImage, type Produ
 import { SOCIAL_SITE } from '@/lib/euro/social';
 import BuyBox from './BuyBox';
 import DawPatch from './DawPatch';
+import MccChain from './MccChain';
 import SignalFlow from './SignalFlow';
 import ui from '@/app/components/euro/ui.module.css';
 import styles from './page.module.css';
@@ -80,14 +81,14 @@ function BlankPanel({ product }: { product: Product }) {
     <section className={styles.blankPanel} aria-labelledby="blank-panel">
       <Image
         src="/module-viewer/posters/mcc-blank-panel.webp"
-        alt="Render of the blank MCC front panel: a plain plate with all the holes and no lettering"
+        alt="Render of the MCC front panel: a plain black plate with all the holes and nothing printed on it"
         width={154}
         height={720}
         sizes="60px"
       />
       <div>
         <h2 id="blank-panel">Blank panel included</h2>
-        <p>MCC ships with a blank 3D-printed front panel, so you can write what each knob controls.</p>
+        <p>MCC ships with a black, unlabelled 3D-printed panel so you can write what each knob controls.</p>
         <p className={styles.blankFiles}>
           <span>Print another:</span>
           {files.map(({ file, bytes }) => (
@@ -150,6 +151,14 @@ export default async function ModulePage({ params }: Props) {
               <span><strong>Add MCC</strong> Four more knobs and four CVs for your DAW, through the MIDI IN jack.</span>
               <span aria-hidden="true">→</span>
             </Link>
+          </section>
+        )}
+
+        {product.slug === 'mcc' && (
+          <section id="chain" className={styles.section} aria-labelledby="chain-title">
+            <p className={ui.eyebrow}>More knobs</p>
+            <h2 id="chain-title">Chain up to three together.</h2>
+            <MccChain />
           </section>
         )}
 
