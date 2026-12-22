@@ -3,9 +3,9 @@
 // the 3D preview shows and highlights.
 
 import {
-  RAIL_SOCKETS, caseConfigToQuery, groundPlates, formatHardware, getCaseBom, getCaseHardware, getCaseLayout, getCaseOrder,
-  normalizeCaseConfig,
-  type CaseArrange, type CaseConfig, type CaseTag, type LayoutId,
+  RAIL_SOCKETS, cableHoldersFor, caseConfigToQuery, groundPlates, formatHardware, getCaseBom, getCaseFitTests, getCaseHardware,
+  getCaseLayout, getCaseOrder, getCaseStand, getPrototypeNote, normalizeCaseConfig,
+  type CaseArrange, type CaseConfig, type CaseSecondRow, type CaseTag, type LayoutId,
 } from './case';
 
 export interface CaseStep {
@@ -17,9 +17,10 @@ export interface CaseStep {
   show: CaseTag[];    // what the 3D preview shows at this step
   focus: CaseTag[];   // what it highlights
   arrange: CaseArrange;
+  second?: CaseSecondRow;   // the second row, where it is not simply in its place
 }
 
-const PRINTED: CaseTag[] = ['side', 'middle', 'rail', 'cover', 'cable-cover', 'bottom', 'stand', 'brace', 'cable-comb'];
+const PRINTED: CaseTag[] = ['side', 'middle', 'rail', 'cover', 'dock', 'cable-cover', 'bottom', 'stand', 'cleat', 'thumbscrew', 'brace', 'cable-comb'];
 const SPACERS: CaseTag[] = ['spacer-top', 'spacer-end', 'spacer-bottom', 'spacer-stand'];
 
 const HAS_MIDDLE: LayoutId[] = ['double', 'double-tier', 'studio'];
@@ -41,6 +42,7 @@ const FUSED_SET = [
 function bottomSockets(layout: LayoutId): string {
   switch (layout) {
     case 'single':
+    case 'docked':
     case 'angled':
       return 'two in the bottom edge of every side panel';
     case 'double':
@@ -58,6 +60,7 @@ function railPoints(layout: LayoutId): { text: string; points?: string[] } {
   switch (layout) {
     case 'single':
       return { text: single };
+    case 'docked':
     case 'angled':
       return { text: `${single} Build both cases this way.` };
     case 'double':
@@ -85,7 +88,13 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
   const many = layout.cases > 1;
   const middle = HAS_MIDDLE.includes(layout.id);
   const fused = HAS_FUSED.includes(layout.id);
-  const holders = config.cable ? layout.cableHolders : 0;
+  const holders = config.cable ? cableHoldersFor(config) : 0;
+  const stand = getCaseStand(config);
+  const quick = stand?.id === 'quick';
+  const docked = layout.id === 'docked';
+  const fitTests = getCaseFitTests(config);
+  const screw = quick ? 'M3 x 8 mm socket head screw' : 'M3 x 8 mm screw';
+  const tool = quick ? '2.5 mm hex key' : 'Screwdriver';
   const braces = layout.braces;
   const steps: CaseStep[] = [];
 
@@ -93,7 +102,16 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
   const printPoints = ['Side panels print with the outer face down.'];
   if (middle) printPoints.push('The middle frame needs supports under its two down-facing rail sockets and under the channel on its underside. Keep supports out of the up-facing sockets and the hex pockets.');
   if (fused) printPoints.push('The fused panels only fit the bed diagonally, as supplied. Do not let the slicer turn them. The fused middle frame needs normal supports, not tree supports.');
-  if (layout.tilted) printPoints.push('The stand plates only fit the bed diagonally, as supplied. A starting point for them is PETG, 0.2 mm layers, 6 walls and 40 to 50 % infill.');
+  if (docked) printPoints.push(
+    'Print the two dock fit tests first. They must slide into each other freely, without force. They only test the dock rails, not the fit of a whole cover.',
+    'The dock covers print flat side down with the dovetails up, without supports. Start with 0.2 mm layers and four walls.',
+  );
+  if (quick) printPoints.push(
+    'Print the two stand fit tests and one thumbscrew first. The cleat must slide smoothly in the channel. The thumbscrew must turn in by hand, hold the cleat without play, and let it go again after about one and a half turns.',
+    'The quick-release plates only fit the bed as supplied, with 3.5 mm left at two edges. Centre them, do not turn them and leave out a wide brim.',
+    'Plates, cleats and thumbscrews print without supports. A starting point for them is PETG, 0.2 mm layers, 6 walls and 40 to 50 % infill. Print the thumbscrews solid.',
+  );
+  else if (layout.tilted) printPoints.push('The stand plates only fit the bed diagonally, as supplied. A starting point for them is PETG, 0.2 mm layers, 6 walls and 40 to 50 % infill.');
   if (braces) printPoints.push('The top brace prints with its flat side down, without supports.');
   if (holders) printPoints.push('The cable holder cover prints with its outer face down and the comb with its top face down, both without supports. Use at least four walls for the comb.');
   printPoints.push('The 3D preview lays the parts out on 256 x 256 mm beds to show what there is to print. Your slicer may arrange them differently.');
@@ -102,7 +120,7 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
     title: 'Print the parts',
     text: `Print the ${prints} parts from the print list. Every STL file is already turned the way it should lie on the print bed, so keep that orientation and do not scale the parts. They all fit a 256 x 256 mm bed.`,
     points: printPoints,
-    needs: bom.map(line => `${line.qty} x ${line.name}`),
+    needs: [...bom, ...fitTests].map(line => `${line.qty} x ${line.name}`),
     show: PRINTED,
     focus: [],
     arrange: 'beds',
@@ -113,25 +131,29 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
   const count = (kind: 'spacer' | 'screw' | 'foot', length?: number) => order.find(line => line.kind === kind && line.length === length)?.qty ?? 0;
   const orderPoints = [
     `${count('spacer')} x M3 hex spacer (standoff): 10 mm long, female thread at both ends, 5.5 mm across the flats. Brass ones work well. The printed sockets are made for 5.5 mm, so check the width before you buy.`,
-    `${count('screw', 8)} x M3 x 8 mm screw: ${[
+    `${count('screw', 8)} x ${screw}: ${[
       `${railEnds} for the rail ends`,
       `${bottom} for the bottom ${many ? 'plates' : 'plate'}`,
-      layout.tilted ? '16 for the stand plates' : '',
+      layout.tilted ? `16 for the ${quick ? 'cleats' : 'stand plates'}` : '',
       braces ? `up to ${braces * 12} for the top ${braces > 1 ? 'braces' : 'brace'}` : '',
-    ].filter(Boolean).join(', ')}. The whole case uses this one screw size.`,
+    ].filter(Boolean).join(', ')}. ${docked ? 'This one screw size builds both cases' : 'The whole case uses this one screw size'}.`,
   ];
   orderPoints.push(
-    'Any screw head is fine.',
+    quick
+      ? 'Take socket head screws, with a head no more than 5.5 mm wide and 3 mm high. They sit in deep holes in the cleats, and the plates have to slide past the ones at the rails.'
+      : 'Any screw head is fine.',
     'M3 hex standoffs with a male thread, to fit the modules. Get enough for your modules.',
     `${count('foot')} x 3M adhesive rubber foot, 12 x 12 mm, all the same thickness.`,
   );
-  orderPoints.push('Superglue for the spacers, and a screwdriver that fits your screws.');
+  if (docked) orderPoints.push('Optional: 1 x M3 x 35 mm socket head screw and 1 x M3 nut, as a pin that keeps the rear case from lifting off the dock.');
+  if (quick) orderPoints.push('The quick-release plates and thumbscrews need no hardware of their own.');
+  orderPoints.push(quick ? 'Superglue for the spacers, a 2.5 mm hex key, and a screwdriver for the modules.' : 'Superglue for the spacers, and a screwdriver that fits your screws.');
   steps.push({
     id: 'hardware',
     title: 'Order the hardware',
     text: 'The printed parts are held together by M3 spacers and screws, and everything here is a standard size. Order it while the parts print.',
     points: orderPoints,
-    needs: [...order.map(formatHardware), 'Screwdriver'],
+    needs: [...order.map(formatHardware), ...(quick ? [tool] : []), 'Screwdriver'],
     show: [],
     focus: [],
     arrange: 'hardware',
@@ -147,7 +169,7 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
     const where = layout.id === 'studio'
       ? 'four in each outer side panel of the lower row and four in the front half of each fused side panel'
       : 'four in each outer side panel';
-    spacerPoints.push(`Stand plate sockets: 16 spacers, ${where}. Push them in from inside the case until they sit against the outer wall. A little glue keeps a loose one in place. Do this now: you cannot reach them once the modules are in.`);
+    spacerPoints.push(`${quick ? 'Cleat' : 'Stand plate'} sockets: 16 spacers, ${where}. Push them in from inside the case until they sit against the outer wall. A little glue keeps a loose one in place. Do this now: you cannot reach them once the modules are in.`);
   }
   steps.push({
     id: 'spacers',
@@ -160,6 +182,9 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
     arrange: 'table',
   });
 
+  // The two docked cases are built one by one, so they stand apart until the dock joins them
+  const apart: CaseSecondRow | undefined = docked ? 'apart' : undefined;
+
   // 4. Rails
   const rails = railPoints(layout.id);
   steps.push({
@@ -167,43 +192,51 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
     title: many ? 'Join the rails and the side panels' : 'Screw the rails to the side panels',
     text: rails.text,
     points: rails.points,
-    needs: [`${layout.cases * 2} x Rail`, `${railEnds} x M3 x 8 mm screw`, 'Screwdriver'],
+    needs: [`${layout.cases * 2} x Rail`, `${railEnds} x ${screw}`, tool],
     show: ['side', 'middle', 'rail', ...SPACERS, 'screw-rail'],
     focus: middle || fused ? ['rail', 'middle', 'screw-rail'] : ['rail', 'screw-rail'],
     arrange: 'built',
+    second: apart,
   });
 
   // 5. Covers
   const coverPoints: string[] = [];
+  if (docked) coverPoints.push(
+    'Front case: your front cover in the front, the dock receiver in the back.',
+    'Rear case: the dock slider in the front, your back cover in the back.',
+    'The dovetails of both dock covers face out, and the notches in their corners face the bottom plate.',
+  );
   if (holders) coverPoints.push(`On the tilted ${holders > 1 ? 'cases' : 'case'}, the cable holder cover takes the place of the back cover: ribs to the inside, slots towards the bottom plate.`);
   if (fused) coverPoints.push(`${layout.id === 'studio' ? 'The upper set' : 'The set'} has no covers between its two rows: the front row only gets a front cover and the rear row only a back cover. The grooves between the rows stay empty.`);
   steps.push({
     id: 'covers',
     title: 'Slide in the covers',
-    text: `Turn the frame upside down. Slide a cover into the front and the back groove${layout.id === 'quad' ? ' of the frame' : many ? ' of every case' : ''} from the open bottom, until its top edge sits in the groove under the rail.`,
+    text: `Turn ${docked ? 'each frame' : 'the frame'} upside down. Slide a cover into the front and the back groove${layout.id === 'quad' ? ' of the frame' : many ? ' of every case' : ''} from the open bottom, until its top edge sits in the groove under the rail.`,
     points: coverPoints.length ? coverPoints : undefined,
-    needs: bom.filter(line => line.id.startsWith('cover-') || line.id === 'cable-holder-cover').map(line => `${line.qty} x ${line.name}`),
-    show: ['side', 'middle', 'rail', ...SPACERS, 'screw-rail', 'cover', 'cable-cover'],
-    focus: ['cover', 'cable-cover'],
+    needs: bom.filter(line => line.id.startsWith('cover-') || line.id.startsWith('dock-') || line.id === 'cable-holder-cover').map(line => `${line.qty} x ${line.name}`),
+    show: ['side', 'middle', 'rail', ...SPACERS, 'screw-rail', 'cover', 'dock', 'cable-cover'],
+    focus: ['cover', 'dock', 'cable-cover'],
     arrange: 'built',
+    second: apart,
   });
 
   // 6. Bottom plate
   steps.push({
     id: 'bottom',
     title: many ? 'Screw on the bottom plates' : 'Screw on the bottom plate',
-    text: `With the frame still upside down, set ${many ? 'a bottom plate on every case' : 'the bottom plate on'}. The side panels drop into its sockets and the cover edges into its grooves. Fix ${many ? 'each plate' : 'it'} with four M3 x 8 mm screws from underneath, into the spacers in the side panels.`,
+    text: `With the ${docked ? 'frames' : 'frame'} still upside down, set ${many ? 'a bottom plate on every case' : 'the bottom plate on'}. The side panels drop into its sockets and the cover edges into its grooves. Fix ${many ? 'each plate' : 'it'} with four M3 x 8 mm screws from underneath, into the spacers in the side panels.`,
     points: [
       ...(middle || fused ? ['Two screws of each plate go into the middle frame. Seat a plate on both sides before you tighten it.'] : []),
       'The four holes in the middle of the plate are for the bus board that powers the modules.',
     ],
-    needs: [`${layout.cases} x Bottom plate`, `${bottom} x M3 x 8 mm screw`, 'Screwdriver'],
-    show: ['side', 'middle', 'rail', ...SPACERS, 'screw-rail', 'cover', 'cable-cover', 'bottom', 'screw-bottom'],
+    needs: [`${layout.cases} x Bottom plate`, `${bottom} x ${screw}`, tool],
+    show: ['side', 'middle', 'rail', ...SPACERS, 'screw-rail', 'cover', 'dock', 'cable-cover', 'bottom', 'screw-bottom'],
     focus: ['bottom', 'screw-bottom'],
     arrange: 'built',
+    second: apart,
   });
 
-  const built: CaseTag[] = ['side', 'middle', 'rail', ...SPACERS, 'screw-rail', 'cover', 'cable-cover', 'bottom', 'screw-bottom'];
+  const built: CaseTag[] = ['side', 'middle', 'rail', ...SPACERS, 'screw-rail', 'cover', 'dock', 'cable-cover', 'bottom', 'screw-bottom'];
 
   // 7. Rubber feet
   const plates = groundPlates(layout);
@@ -211,14 +244,69 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
     id: 'feet',
     title: 'Stick on the rubber feet',
     text: `While the case is still upside down, stick four 3M rubber feet under ${plates > 1 ? 'every bottom plate' : 'the bottom plate'}${layout.tilted ? ` of the lower ${layout.id === 'angled' ? 'case' : 'row'}` : ''}, one near each corner. Every bottom plate that stands on the desk needs them.`,
+    points: docked ? ['Use the same feet under both cases: the dock only fits when they stand level.', 'Keep the feet inside the edges of the plates, so that nothing sticks out where the cases meet.'] : undefined,
     needs: [`${plates * 4} x 3M adhesive rubber foot, 12 x 12 mm`],
-    show: built,
+    show: [...built],
     focus: ['bottom'],
     arrange: 'built',
+    second: apart,
   });
 
+  // 8. Dock
+  if (docked) {
+    steps.push({
+      id: 'dock',
+      title: 'Dock the two cases',
+      text: 'Do this with the empty cases first. Put the front case on the desk. Hold the rear case level behind it, about 35 mm higher, and line up its two dovetails with the open tops of the receiver. Lower it straight down until both cases stand on the desk.',
+      points: [
+        'It has to go down without force. If it sticks, lift it off and check the fit test and the feet.',
+        'To separate the cases, unplug the cables between them and lift the rear case straight up by 35 mm.',
+        'Optional pin: push an M3 x 35 mm screw sideways through one of the two dock rails, and hold it with an M3 nut. Do not tighten it against the plastic. Take it out before you separate the cases.',
+        'The dock only keeps the cases together on a desk. Do not lift, hang or stack them by it, also not with the pin in.',
+      ],
+      needs: ['Optional: 1 x M3 x 35 mm socket head screw, 1 x M3 nut'],
+      show: [...built],
+      focus: ['dock'],
+      arrange: 'built',
+      second: 'join',
+    });
+  }
+
   // 8. Stand
-  if (layout.tilted) {
+  if (quick) {
+    const row = layout.id === 'angled' ? 'case' : 'row';
+    steps.push({
+      id: 'cleats',
+      title: 'Screw the cleats to the cases',
+      text: `Four cleats go on the outer side panels, one on every outer side of both ${row}s. You do this once: they stay on when you take the stand off. Hold a cleat flat against the panel and fix it with four M3 x 8 mm socket head screws, into the spacers in the side panel.`,
+      points: [
+        'The four cleats are the same part, and fit either way round.',
+        'Start all four screws loosely, then tighten them evenly by hand. Stop if a spacer spins or the plastic starts to crush.',
+      ],
+      needs: ['4 x Cleat', '16 x M3 x 8 mm socket head screw', '2.5 mm hex key'],
+      show: [...built, 'cleat', 'screw-stand'],
+      focus: ['cleat', 'screw-stand'],
+      arrange: 'built',
+    });
+    built.push('cleat', 'screw-stand', 'stand', 'thumbscrew');
+    steps.push({
+      id: 'stand',
+      title: 'Slide on the quick-release stand',
+      text: `Do this with empty cases first, and without tools. Put the lower ${row} flat on the desk. Turn the thumbscrews into the plates from outside, but keep their tips out of the channels. Slide both plates from behind onto the lower cleats until they stop, and tighten the two lower thumbscrews by hand. Then slide the upper ${row} straight down the two tilted channels until it stops, and tighten the two upper thumbscrews.`,
+      points: [
+        'The upper row leans back at 70 degrees and leaves 51 mm between the rows, for hands and cables.',
+        'Try one plate on the lower cleats before you add the upper row. It must slide past the screw heads of the rails and the edge of the bottom plate.',
+        'Hold the upper row with both hands until it sits on the stops, then lock both sides. Finger tight is enough.',
+        'Stick a rubber foot under the rear foot of each plate, the same thickness as the ones under the bottom plates.',
+        'Check that the stand does not rock, slide or tip before you add modules.',
+      ],
+      needs: ['1 x Quick-release plate, left', '1 x Quick-release plate, right', '4 x Thumbscrew', '2 x 3M adhesive rubber foot, 12 x 12 mm'],
+      show: [...built],
+      focus: ['stand', 'thumbscrew'],
+      arrange: 'built',
+      second: 'join',
+    });
+  } else if (layout.tilted) {
     const lower = layout.id === 'angled' ? 'case' : 'row';
     const upper = layout.id === 'studio' ? 'upper set' : layout.id === 'angled' ? 'second case' : 'second row';
     const standPoints = [
@@ -248,7 +336,7 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
   steps.push({
     id: 'modules',
     title: 'Mount the modules',
-    text: `Turn the case upright. The first module of a row sits next to the 1 HP lip of the left side panel. Fix every module with its screws into the standoffs in the rails. The sockets are on a 2 HP grid.${layout.tilted ? ' Add modules and cables a few at a time, and check that the stand does not rock or slide.' : ''}`,
+    text: `${docked || quick ? '' : 'Turn the case upright. '}The first module of a row sits next to the 1 HP lip of the left side panel. Fix every module with its screws into the standoffs in the rails. The sockets are on a 2 HP grid.${layout.tilted ? ' Add modules and cables a few at a time, and check that the stand does not rock or slide.' : ''}`,
     needs: ['M3 hex standoffs with a male thread', 'Screwdriver'],
     show: [...built, 'bus', 'modules'],
     focus: [],
@@ -275,6 +363,26 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
     built.push('brace');
   }
 
+  // Taking the quick-release stand off
+  if (quick) {
+    const row = layout.id === 'angled' ? 'case' : 'row';
+    steps.push({
+      id: 'release',
+      title: 'Take it apart to travel',
+      text: `Switch off the power and unplug everything between the two rows. Hold the upper ${row}, turn its two thumbscrews out by about one and a half turns, and slide it up and out of the channels. Then loosen the two lower thumbscrews and pull both plates off to the back.`,
+      points: [
+        'The cleats stay on the cases. To set it up again, repeat the stand step.',
+        'For the bag, turn the thumbscrews flush into the empty plates, so nothing gets lost.',
+        'Take it apart before you move it. The stand is made for a desk: do not carry the joined cases by the plates.',
+      ],
+      needs: ['No tools'],
+      show: [...built],
+      focus: ['thumbscrew'],
+      arrange: 'built',
+      second: 'apart',
+    });
+  }
+
   // 11. Cable comb
   if (holders) {
     steps.push({
@@ -296,11 +404,17 @@ export function getCaseSteps(input: CaseConfig): CaseStep[] {
 export function casePrintList(input: CaseConfig, siteUrl: string): string {
   const config = normalizeCaseConfig(input);
   const layout = getCaseLayout(config.layout);
+  const stand = layout.stands.length > 1 ? getCaseStand(config) : null;
+  const prototype = getPrototypeNote(config);
+  const fitTests = getCaseFitTests(config);
   const lines = [
     'Bread Modular - 3D printed Eurorack case',
     `${layout.name} (${layout.tagline.replace(' · ', ', ')})`,
+    ...(stand ? [`Side stand: ${stand.name}, ${stand.tilt} degrees`] : []),
     `${siteUrl}/eurorack-case?${caseConfigToQuery(config)}`,
     '',
+    ...(prototype ? ['Prototype', `  ${prototype}`, ''] : []),
+    ...(fitTests.length ? ['Fit tests: print these first (in the fit-test folder)', ...fitTests.map(line => `  ${line.qty} x ${line.file}${line.note ? `  (${line.note})` : ''}`), ''] : []),
     'Print list',
     ...getCaseBom(config).map(line => `  ${line.qty} x ${line.file}${line.note ? `  (${line.note})` : ''}`),
     '',

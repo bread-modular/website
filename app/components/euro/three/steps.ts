@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { getCaseOrder, type CaseArrange, type CaseTag, type PartId } from '@/lib/euro/case';
+import { getCaseOrder, type CaseArrange, type CaseSecondRow, type CaseTag, type PartId } from '@/lib/euro/case';
 import type { CaseKit, CaseModel, CasePart } from './case';
 
 const BED = 256;          // print bed, mm
@@ -15,6 +15,9 @@ const TABLE_GAP = 16;     // between two parts on the table
 const MOVE_TIME = 0.9;    // seconds a part takes to its new place
 const MOVE_LIFT = 40;     // mm it rises on the way
 const LOWER_FROM = 70;    // mm above its place a part that is lowered in starts
+const JOIN_TIME = 2.6;    // seconds the second row takes into its place
+const SLIDE_FROM = 170;   // mm behind its place a quick-release plate starts: further than the cleats are long
+const CLEAT_FROM = 45;    // mm outside its place a cleat starts
 
 // Hardware to order: one of each item, with how many to get
 const KIT_CELL = { width: 46, depth: 32 };
@@ -22,13 +25,14 @@ const KIT_LABEL = 12;     // mm of a cell kept free for its label
 const LABEL_PX = 12;
 
 // Parts of a kind lie together, in the order they are used
-const PART_ORDER = ['side-panel', 'middle-frame', 'fused', 'rail', 'bottom-plate', 'cover', 'cable-holder-cover', 'joiner', 'top-brace', 'cable-holder-comb'];
+const PART_ORDER = ['side-panel', 'middle-frame', 'fused', 'rail', 'bottom-plate', 'cover', 'dock-', 'cable-holder-cover', 'joiner', 'quick-stand', 'quick-cleat', 'quick-thumbscrew', 'top-brace', 'cable-holder-comb'];
 const rank = (id: PartId) => PART_ORDER.findIndex(prefix => id.startsWith(prefix));
 
 export interface StepView {
   show: CaseTag[] | null;   // null: everything
   focus: CaseTag[];
   arrange: CaseArrange;
+  second?: CaseSecondRow;
 }
 
 // What the layouts need to know of the screen they are made for
@@ -61,7 +65,7 @@ interface Mover {
   from: Pose;
   to: Pose;
   built: boolean;                 // on its way to its place in the case
-  lowered: boolean;               // comes straight down onto the case
+  arrives: boolean;               // comes straight to its place from close by
   now: THREE.Matrix4;
 }
 
@@ -92,6 +96,11 @@ interface State {
   movers: Mover[];
   followers: Follower[];
   progress: number;   // 1: everything is in place
+  duration: number;   // seconds
+  way: THREE.Vector3[];       // of the second row, as offsets from its place
+  offset: THREE.Vector3;      // where it is on that way
+  start: THREE.Vector3;       // where it was before
+  joins: boolean;             // it starts to move when the quick-release plates are on
   applied: boolean;
   extras: Partial<Record<CaseArrange, Extra>>;
 }
@@ -143,6 +152,17 @@ function partSize(part: CasePart): THREE.Vector3 {
   return geometry.boundingBox!.getSize(new THREE.Vector3());   // the print files start at the origin
 }
 
+// A point on a way of straight lines, slowing down at every corner
+function along(way: THREE.Vector3[], progress: number, out: THREE.Vector3) {
+  const lengths = way.slice(1).map((point, i) => point.distanceTo(way[i]));
+  let left = progress * lengths.reduce((sum, length) => sum + length, 0);
+  for (let i = 0; i < lengths.length; i++) {
+    if (left <= lengths[i] && lengths[i]) return out.lerpVectors(way[i], way[i + 1], easeInOut(left / lengths[i]));
+    left -= lengths[i];
+  }
+  return out.copy(way[way.length - 1]);
+}
+
 export function createStepStage(caseKit: CaseKit): StepStage {
   const states = new WeakMap<CaseModel, State>();
   const one = new THREE.Vector3(1, 1, 1);
@@ -165,7 +185,7 @@ export function createStepStage(caseKit: CaseKit): StepStage {
         from: { position: home.position.clone(), quaternion: home.quaternion.clone() },
         to: { position: home.position.clone(), quaternion: home.quaternion.clone() },
         built: true,
-        lowered: false,
+        arrives: false,
         now: part.home.clone(),
       };
     });
@@ -177,7 +197,7 @@ export function createStepStage(caseKit: CaseKit): StepStage {
         return mover ? [{ index, mover, inPart: owner!.home.clone().invert().multiply(hardware.homes[index]) }] : [];
       }),
     })).filter(follower => follower.items.length);
-    state = { movers, followers, progress: 1, applied: false, extras: {} };
+    state = { movers, followers, progress: 1, duration: MOVE_TIME, way: [new THREE.Vector3()], offset: new THREE.Vector3(), start: new THREE.Vector3(), joins: false, applied: false, extras: {} };
     states.set(model, state);
     return state;
   }
@@ -186,19 +206,25 @@ export function createStepStage(caseKit: CaseKit): StepStage {
   function poseAt(mover: Mover, progress: number, out: Pose) {
     const t = easeInOut(progress);
     out.position.lerpVectors(mover.from.position, mover.to.position, t);
-    if (!mover.lowered) out.position.z += Math.sin(t * Math.PI) * MOVE_LIFT * Math.min(1, mover.from.position.distanceTo(mover.to.position) / 80);
+    if (!mover.arrives) out.position.z += Math.sin(t * Math.PI) * MOVE_LIFT * Math.min(1, mover.from.position.distanceTo(mover.to.position) / 80);
     out.quaternion.slerpQuaternions(mover.from.quaternion, mover.to.quaternion, t);
   }
 
-  function write(state: State) {
+  function write(model: CaseModel, state: State) {
     const arrived = state.progress >= 1;
+    // The quick-release plates go on while the second row is held up, then it slides into them
+    if (!state.joins) along(state.way, state.progress, state.offset);
+    else if (state.progress < 0.5) state.offset.lerpVectors(state.start, state.way[0], easeInOut(state.progress * 2));
+    else along(state.way, state.progress * 2 - 1, state.offset);
+    const parts = state.joins ? Math.min(1, state.progress * 2) : state.progress;
+    for (const piece of model.pieces) if (piece.second) piece.lift.position.copy(state.offset);
     for (const mover of state.movers) {
       const mesh = mover.part.mesh;
       if (arrived && mover.built) {
         mover.now.copy(mover.part.home);
         mesh.matrix.copy(mover.local);
       } else {
-        poseAt(mover, state.progress, pose);
+        poseAt(mover, parts, pose);
         mover.now.compose(pose.position, pose.quaternion, one);
         mesh.matrix.multiplyMatrices(mover.parentInverse, mover.now);
       }
@@ -211,6 +237,9 @@ export function createStepStage(caseKit: CaseKit): StepStage {
       follower.mesh.instanceMatrix.needsUpdate = true;
     }
   }
+
+  // The middle of the case across, in the CAD frame
+  const centreX = (model: CaseModel) => -model.cad.position.x;
 
   // A point on the floor (x to the right, y towards the camera, from the centre) in the CAD frame
   const toCad = (model: CaseModel, x: number, y: number, z: number) =>
@@ -323,6 +352,7 @@ export function createStepStage(caseKit: CaseKit): StepStage {
         new THREE.CylinderGeometry(2.75, 2.75, 3, 24).translate(0, 1.5, 0),
         new THREE.CylinderGeometry(1.5, 1.5, length, 16).translate(0, -length / 2, 0),
       ]).rotateZ(Math.PI / 2).translate((3 - length) / 2, 0, 2.75),
+      nut: () => new THREE.ExtrudeGeometry(hex, { depth: 2.4, bevelEnabled: false, curveSegments: 20 }),
       foot: () => new THREE.BoxGeometry(12, 12, 3).translate(0, 0, 1.5),
     };
 
@@ -348,8 +378,8 @@ export function createStepStage(caseKit: CaseKit): StepStage {
       const x = (i % columns + 0.5) * cell - width / 2;
       const y = Math.floor(i / columns) * KIT_CELL.depth - depth / 2;
       labels[i].sprite.position.copy(toCad(model, x, y + KIT_LABEL / 2, 3));
-      const shape = line.kind === 'screw' ? shapes.screw(line.length) : line.kind === 'foot' ? shapes.foot() : shapes.spacer();
-      const item = new THREE.Mesh(shape, line.kind === 'spacer' ? caseKit.brass : line.kind === 'screw' ? caseKit.steel : rubber);
+      const shape = line.kind === 'screw' ? shapes.screw(line.length) : line.kind === 'foot' ? shapes.foot() : line.kind === 'nut' ? shapes.nut() : shapes.spacer();
+      const item = new THREE.Mesh(shape, line.kind === 'spacer' ? caseKit.brass : line.kind === 'foot' ? rubber : caseKit.steel);
       item.castShadow = true;
       item.position.copy(toCad(model, x, y + KIT_LABEL + (KIT_CELL.depth - KIT_LABEL) / 2, 0));
       disposables.push(labels[i], shape);
@@ -369,6 +399,8 @@ export function createStepStage(caseKit: CaseKit): StepStage {
   return {
     apply(model, view, screen) {
       const state = stateOf(model);
+      const second = view.arrange === 'built' ? view.second : undefined;
+      const joins = second === 'join' && model.config.stand === 'quick';
       const seen = new Set(state.movers.filter(mover => mover.part.mesh.visible));
       caseKit.applyView(model, view.arrange === 'hardware' ? [] : view.show, view.focus);
 
@@ -383,7 +415,7 @@ export function createStepStage(caseKit: CaseKit): StepStage {
 
       // Parts that were on screen move to their new place; the others are simply there
       for (const mover of state.movers) {
-        poseAt(mover, state.progress, pose);
+        poseAt(mover, state.joins ? Math.min(1, state.progress * 2) : state.progress, pose);
         const spot = extra?.spots?.get(mover.part);
         mover.built = !spot;
         if (spot) {
@@ -396,14 +428,36 @@ export function createStepStage(caseKit: CaseKit): StepStage {
         const moves = state.applied && seen.has(mover) && mover.part.mesh.visible;
         mover.from.position.copy(moves ? pose.position : mover.to.position);
         mover.from.quaternion.copy(moves ? pose.quaternion : mover.to.quaternion);
-        // The top brace is new on the built case: it comes down onto the modules
-        mover.lowered = state.applied && !moves && mover.built && mover.part.mesh.visible && mover.part.mesh.userData.tag === 'brace';
-        if (mover.lowered) mover.from.position.addScaledVector(normal.setFromMatrixColumn(mover.part.parent, 2), LOWER_FROM);
+        const tag: CaseTag = mover.part.mesh.userData.tag;
+        const slides = joins && (tag === 'stand' || tag === 'thumbscrew');
+        const enters = state.applied && !moves && mover.part.mesh.visible && (tag === 'brace' || tag === 'cleat');
+        mover.arrives = mover.built && (slides || enters);
+        if (!mover.arrives) continue;
+        mover.from.position.copy(mover.to.position);
+        mover.from.quaternion.copy(mover.to.quaternion);
+        // The plates slide on from behind. The top brace comes down onto the modules, the cleats from outside onto the panels.
+        if (slides) mover.from.position.y += SLIDE_FROM;
+        else if (tag === 'brace') mover.from.position.addScaledVector(normal.setFromMatrixColumn(mover.part.parent, 2), LOWER_FROM);
+        else mover.from.position.x += CLEAT_FROM * Math.sign(mover.to.position.x - centreX(model));
       }
+
+      // The second row: into its place all the way from where it starts, or straight to where it has to be
+      const away = model.apart[0] ?? new THREE.Vector3();
+      const to = second === 'apart' ? away : new THREE.Vector3();
+      if (second === 'join' && model.apart.length) state.way = model.apart;
+      else state.way = state.applied ? [state.offset.clone(), to] : [to];
+      state.start.copy(state.offset);
+      state.joins = joins;
+      state.duration = second === 'join' ? JOIN_TIME : MOVE_TIME;
       state.applied = true;
       state.progress = 0;
-      write(state);
-      return extra?.bounds ?? model.bounds;
+      write(model, state);
+      if (extra) return extra.bounds;
+      if (!second) return model.bounds;
+      // Room for the second row on its way, turned from the CAD frame (Z up) into the scene (Y up)
+      const room = model.bounds.clone();
+      for (const point of model.apart) room.union(model.bounds.clone().translate(normal.set(point.x, point.z, -point.y)));
+      return room;
     },
     resize(model, screen) {
       const state = states.get(model);
@@ -412,8 +466,8 @@ export function createStepStage(caseKit: CaseKit): StepStage {
     animate(model, dt) {
       const state = states.get(model);
       if (!state || state.progress >= 1) return;
-      state.progress = Math.min(1, state.progress + dt / MOVE_TIME);
-      write(state);
+      state.progress = Math.min(1, state.progress + dt / state.duration);
+      write(model, state);
     },
     release(model) {
       const state = states.get(model);

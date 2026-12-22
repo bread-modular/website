@@ -1,11 +1,13 @@
 // The 3D printed case, built from the real STL print files. Each part is put
 // where the CAD assemblies have it (lib/euro/case-assembly.json, written by
-// scripts/export-euro-case-assembly.py).
+// scripts/export-euro-case-assembly.py, and case-assembly-addons.json for the dock
+// and the quick-release stand, by scripts/export-euro-case-addons.py).
 
 import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import assemblyData from '@/lib/euro/case-assembly.json';
+import addonData from '@/lib/euro/case-assembly-addons.json';
 import {
   RAIL_SOCKETS, STL_BASE, getCaseLayout, normalizeCaseConfig,
   type CaseConfig, type CaseTag, type LayoutId, type PartId,
@@ -15,14 +17,26 @@ import { PANEL_T } from './rack';
 
 type Pose = number[];   // 3 x 4 matrix, row by row, in the CAD frame (X across, Y front to back, Z up)
 
+interface LayoutAssembly {
+  cases: { name: string; m: Pose }[];
+  parts: { part: PartId; m: Pose }[];
+}
+
 interface Assembly {
   case: { 'bottom-plate': Pose; rail: Pose[] };
-  layouts: Record<LayoutId, { cases: { name: string; m: Pose }[]; parts: { part: PartId; m: Pose }[] }>;
+  layouts: Record<Exclude<LayoutId, 'docked'>, LayoutAssembly>;
   brace: Pose;
   cable: { 'cable-holder-cover': Pose; 'cable-holder-comb-60': Pose[] };
 }
 
 const ASSEMBLY = assemblyData as unknown as Assembly;
+const ADDONS = addonData as unknown as Record<'docked' | 'angled-quick' | 'double-tier-quick', LayoutAssembly>;
+
+function assemblyOf(config: CaseConfig): LayoutAssembly {
+  if (config.layout === 'docked') return ADDONS.docked;
+  if (config.stand === 'quick') return ADDONS[config.layout === 'angled' ? 'angled-quick' : 'double-tier-quick'];
+  return ASSEMBLY.layouts[config.layout];
+}
 
 const INNER_W = 218.7;    // between the side panels
 const CASE_TOP = 65;      // rail side of the module panels, above the desk
@@ -69,6 +83,7 @@ export interface CaseSlot {
 export interface CasePiece {
   key: string;
   lift: THREE.Group;    // position.z lifts it straight up
+  second: boolean;      // belongs to the second row of a case that comes apart
 }
 
 // A printed part. The matrices are in the CAD frame of the model.
@@ -97,10 +112,20 @@ export interface CaseModel {
   parts: CasePart[];
   hardware: CaseHardware[];
   bounds: THREE.Box3;
+  apart: THREE.Vector3[];   // the way of the second row to its place, as offsets in the CAD frame. Empty: it does not move
 }
 
+// How the second row comes to its place. The docked case is held behind the other
+// one and higher than the dock (35 mm), then goes straight down. The row on the
+// quick-release stand slides down its channels, further than its cleats are long.
+const DOCK_PATH = [new THREE.Vector3(0, 70, 0), new THREE.Vector3(0, 70, 45), new THREE.Vector3(0, 0, 45), new THREE.Vector3()];
+const quickPath = (upper: Pose) => [new THREE.Vector3(0, upper[5], upper[9]).multiplyScalar(120), new THREE.Vector3()];
+
 function partTag(id: PartId): CaseTag {
-  if (id.startsWith('joiner')) return 'stand';
+  if (id.startsWith('joiner') || id.startsWith('quick-stand')) return 'stand';
+  if (id === 'quick-cleat') return 'cleat';
+  if (id === 'quick-thumbscrew') return 'thumbscrew';
+  if (id.startsWith('dock-')) return 'dock';
   if (id.includes('middle')) return 'middle';
   if (id.includes('side')) return 'side';
   if (id === 'cable-holder-cover') return 'cable-cover';
@@ -162,7 +187,7 @@ export interface CaseKit {
 }
 
 function partsFor(config: CaseConfig): PartId[] {
-  const layout = ASSEMBLY.layouts[config.layout];
+  const layout = assemblyOf(config);
   const ids = new Set<PartId>(['bottom-plate', 'rail', `cover-${config.front}`, `cover-${config.back}`]);
   layout.parts.forEach(p => ids.add(p.part));
   if (getCaseLayout(config.layout).braces) ids.add('top-brace-6hp');
@@ -193,7 +218,7 @@ export function createCaseKit(): CaseKit {
     const ids = partsFor(config);
     const loaded = await Promise.all(ids.map(loadPart));
     const geometry = (id: PartId) => loaded[ids.indexOf(id)];
-    const layout = ASSEMBLY.layouts[config.layout];
+    const layout = assemblyOf(config);
     const { tilted, braces } = getCaseLayout(config.layout);
     const hasRearRow = layout.cases.some(entry => entry.name.includes('upper_rear'));
 
@@ -210,10 +235,10 @@ export function createCaseKit(): CaseKit {
       meshes.push(mesh);
       return mesh;
     };
-    const piece = (key: string) => {
+    const piece = (key: string, second = false) => {
       const lift = new THREE.Group();
       cad.add(lift);
-      pieces.push({ key, lift });
+      pieces.push({ key, lift, second });
       return lift;
     };
     // A piece's group stays where it is here, so a frame's own matrix is its place in the CAD frame
@@ -251,7 +276,24 @@ export function createCaseKit(): CaseKit {
       fittings.push(fitting);
     };
 
-    const panels = layout.parts.map(part => place(piece(`${part.part}:${part.m.join()}`), part.part, toMatrix(part.m)))
+    // Which parts go with the second row: the ones closer to one of its cases than to one of the first row
+    const quick = config.stand === 'quick';
+    const isSecond = (name: string) => (config.layout === 'docked' && name === 'rear') || (quick && name.startsWith('upper'));
+    const middle = new THREE.Vector3(INNER_W / 2, PANEL_H / 2, CASE_TOP / 2);
+    const centres = layout.cases.map(entry => ({ second: isSecond(entry.name), at: middle.clone().applyMatrix4(toMatrix(entry.m)).setX(0) }));
+    const goesWithSecond = (id: PartId, pose: THREE.Matrix4) => {
+      const tag = partTag(id);
+      if (tag === 'stand' || tag === 'thumbscrew') return false;   // the thumbscrews stay in the plates
+      const shape = geometry(id);
+      if (!shape.boundingBox) shape.computeBoundingBox();
+      const at = shape.boundingBox!.getCenter(new THREE.Vector3()).applyMatrix4(pose).setX(0);
+      return centres.reduce((a, b) => (b.at.distanceTo(at) < a.at.distanceTo(at) ? b : a)).second;
+    };
+
+    const panels = layout.parts.map(part => {
+      const pose = toMatrix(part.m);
+      return place(piece(`${part.part}:${part.m.join()}`, goesWithSecond(part.part, pose)), part.part, pose);
+    })
       .filter(part => part.mesh.userData.tag === 'side' || part.mesh.userData.tag === 'middle');
     const inPanel: Owner = (_, point) => nearestPart(point, panels);
 
@@ -260,7 +302,7 @@ export function createCaseKit(): CaseKit {
       const frame = new THREE.Group();
       frame.matrixAutoUpdate = false;
       frame.matrix.copy(toMatrix(entry.m));
-      piece(`case:${entry.m.join()}`).add(frame);
+      piece(`case:${entry.m.join()}`, isSecond(entry.name)).add(frame);
 
       place(frame, 'bottom-plate', toMatrix(ASSEMBLY.case['bottom-plate']));
       const rails = ASSEMBLY.case.rail.map(rail => place(frame, 'rail', toMatrix(rail)));
@@ -297,6 +339,7 @@ export function createCaseKit(): CaseKit {
       if (tilted && !entry.name.includes('rear')) {
         const holes = sides.flatMap(side => each(BOLT_Y, STAND_Z).map(([y, z]) => [side, y, z]));
         hardware(frame, 'spacer-stand', alongX, holes.map(([side, y, z]) => [out(side, 5.2), y, z]), inPanel);
+        // The same place on both stands: 2 mm of plate or cleat under the head
         hardware(frame, 'screw-stand', alongX, holes.map(([side, y, z]) => [out(side, 15.5), y, z]));
       }
 
@@ -318,7 +361,9 @@ export function createCaseKit(): CaseKit {
     const centre = measure(root).getCenter(new THREE.Vector3());
     cad.position.set(-centre.x, 0, -centre.z);
     root.updateMatrixWorld(true);
-    return { config, root, cad, slots, pieces, meshes, parts, hardware: fittings, bounds: measure(root) };
+    const upper = layout.cases.find(entry => entry.name.startsWith('upper'));
+    const apart = config.layout === 'docked' ? DOCK_PATH : quick && upper ? quickPath(upper.m) : [];
+    return { config, root, cad, slots, pieces, meshes, parts, hardware: fittings, bounds: measure(root), apart };
   }
 
   return {

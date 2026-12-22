@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import EuroLayout from '@/app/components/euro/EuroLayout';
 import {
   CASE_FACTS, CASE_LAYOUTS, DEFAULT_CASE_CONFIG,
-  caseConfigToQuery, formatHardware, getCaseBom, getCaseHardware, getCaseLayout, parseCaseConfig,
+  caseConfigToQuery, formatHardware, getCaseBom, getCaseHardware, getCaseLayout, getCaseStand, parseCaseConfig,
   type CaseConfig, type LayoutId,
 } from '@/lib/euro/case';
 import { getCaseSteps } from '@/lib/euro/case-guide';
@@ -55,7 +55,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 function jsonLd(config: CaseConfig) {
   const layout = getCaseLayout(config.layout);
   const url = `${SITE}${layoutPath(layout.id)}`;
-  const name = `Bread Modular ${layout.name} 3D printed Eurorack case`;
+  const stand = config.stand === 'quick' ? getCaseStand(config) : null;
+  const name = `Bread Modular ${layout.name} 3D printed Eurorack case${stand ? ` with ${stand.name.toLowerCase()} stand` : ''}`;
   return {
     '@context': 'https://schema.org',
     '@graph': [

@@ -248,6 +248,78 @@
   color: var(--ink-soft);
 }
 
+/* The preview is next to the options, so their width does not follow the screen */
+.group {
+  container-type: inline-size;
+}
+
+.layoutGroup {
+  clear: both;
+}
+
+.layoutGroup + .layoutGroup {
+  margin-top: 14px;
+}
+
+.layoutGroup > p {
+  margin-bottom: 8px;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.layoutGridFour,
+.standGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@container (min-width: 440px) {
+  .layoutGridFour {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.standOption {
+  position: relative;
+  padding: 14px 12px;
+  justify-content: flex-start;
+}
+
+.standIcon {
+  width: 100%;
+  max-width: 108px;
+  height: auto;
+  margin-bottom: 6px;
+}
+
+.standFacts {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  color: var(--ink-soft);
+}
+
+.standOption small {
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+/* A part that is not test-printed yet */
+.prototype {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 4px 10px 10px 4px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--paper));
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.prototype strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .layoutGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -477,9 +549,19 @@
   white-space: nowrap;
 }
 
-.hardwareTitle {
+.listTitle {
   margin-top: 22px;
   font-size: 0.9375rem;
+}
+
+.listTitle + .tableWrap,
+.listNote + .tableWrap {
+  margin-top: 8px;
+}
+
+.listNote {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
 }
 
 .hardware {
