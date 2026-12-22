@@ -28,7 +28,8 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 the MCC to DAW patch in `app/modules/[slug]/DawPatch.tsx`.
 
 To add a module: an entry in `lib/euro/products.ts`, its files in `public/downloads/<slug>/`, its slug in the `/modules`
-redirect of `next.config.ts`, and its 3D model and pictures (`app/modules/viewer`, `public/module-viewer`).
+redirect of `next.config.ts`, and its 3D model and pictures (`app/modules/viewer`, `public/module-viewer`). When you change one of those files,
+give it a new name with the version in `lib/euro/module-assets.ts`: browsers and the image optimizer keep the old one.
 
 How a module is bought is set in the server's environment (in Vercel: Project Settings, Environment Variables):
 

@@ -1,6 +1,8 @@
 // What the viewer shows of each module. The layers are the nodes of its .glb
 // (export-assets.mjs) in panel millimetres: x right, y up, z out of the panel.
 
+import { moduleExplodedPoster, moduleModel, modulePoster } from '../../../lib/euro/module-assets.ts';
+
 export type ViewerSlug = 'usb-power-15w' | 'multi-mix' | 'mcc';
 
 // An arrow at a control, with a label. near and far are its ends in panel
@@ -37,27 +39,33 @@ export interface ViewerModule {
 }
 
 const files = (slug: ViewerSlug) => ({
-  model: `/module-viewer/${slug}.glb`,
-  poster: `/module-viewer/posters/${slug}.webp`,
-  explodedPoster: `/module-viewer/posters/${slug}-exploded.webp`,
+  model: moduleModel(slug),
+  poster: modulePoster(slug),
+  explodedPoster: moduleExplodedPoster(slug),
 });
 
 export const VIEWER_MODULES: Record<ViewerSlug, ViewerModule> = {
   'usb-power-15w': {
     ...files('usb-power-15w'),
     name: 'USB Power 15W',
-    description: 'USB Power 15W, a 2 HP Eurorack power supply: a narrow black panel with a silver dot pattern, a USB-C socket and one circuit board on edge behind it',
-    inside: 'Pulled apart: the front panel, two printed brackets, and the populated power board with its USB-C socket, converters, inductors and 16-pin power header',
+    description: 'USB Power 15W, a 2 HP Eurorack power supply: a narrow black panel with a silver dot pattern, a USB-C socket, a red LED and a small white retry button set back in its hole, and one circuit board on edge behind it',
+    inside: 'Pulled apart: the front panel, two printed brackets, and the populated power board with its USB-C socket, LED, retry button, converters, inductors and 16-pin power header',
     width: 9.8,
     height: 128.5,
-    layers: { screws: [0, 0, 44], panel: [0, 0, 26], brackets: [-26, 0, 0], board: [0, 0, -16] },
+    layers: { screws: [0, 0, 66], panel: [0, 0, 46], brackets: [-26, 0, 6], board: [0, 0, -18] },
     labels: [
       { layer: 'panel', name: 'Front panel', detail: '2 HP' },
-      { layer: 'board', name: 'Power board', detail: '+12 V, −12 V, +5 V' },
+      { layer: 'board', name: 'Power board', detail: '+12 V, −12 V, +5 V', z: -3 },
     ],
     labelRoom: 40,
-    assembled: { azimuth: 0.72, polar: 1.36 },
+    assembled: { azimuth: 0.46, polar: 1.4 },   // steep enough to see the button in its hole
     exploded: { azimuth: 0.98, polar: 1.3 },
+    // Both sit on the board: panel holes H5 and H6 of the hardware files. The LED
+    // has no detail: the files describe it as not fitted
+    callouts: [
+      { id: 'led', name: 'LED', layer: 'board', near: [3.9, 42.4, 2.6], far: [-10.5, 38, 10] },
+      { id: 'retry', name: 'Retry', detail: 'Recessed button', layer: 'board', near: [3.8, 50, 2], far: [-10.5, 54.5, 9.5] },
+    ],
   },
   'multi-mix': {
     ...files('multi-mix'),

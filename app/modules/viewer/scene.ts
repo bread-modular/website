@@ -316,12 +316,12 @@ export async function createModuleScene(container: HTMLElement, module: ViewerMo
     });
   }
 
-  // Behind the panel, as the jacks on the board are in the exploded view
+  // Behind the panel, as the parts on the board are in the exploded view
   const sight = new THREE.Ray();
   const slab = new THREE.Box3();
   function covered(point: THREE.Vector3, layer: string) {
-    if (layer !== 'carrier' || spread < 0.05) return false;
-    const { box, object } = layerOf('panel');
+    const { box, object, offset: front } = layerOf('panel');
+    if (spread < 0.05 || layerOf(layer).offset.z >= front.z) return false;
     slab.copy(box).translate(object.position);
     sight.set(point, offset.copy(camera.position).sub(point).normalize());
     return sight.intersectsBox(slab);

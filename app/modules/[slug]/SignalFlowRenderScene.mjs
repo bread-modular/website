@@ -199,7 +199,7 @@ function ribbon(points, width) {
 const models = {};
 export async function load(base) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  for (const name of ['multi-mix', 'mcc']) models[name] = (await loader.loadAsync(`${base}/${name}.glb`)).scene;
+  for (const [name, file] of [['multi-mix', 'multi-mix'], ['mcc', 'mcc-v2']]) models[name] = (await loader.loadAsync(`${base}/${file}.glb`)).scene;   // lib/euro/module-assets.ts
   await document.fonts.load('600 84px Inter');
 }
 

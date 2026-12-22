@@ -22,6 +22,7 @@ export interface Hole {
   id?: string;   // j1, p1, l1, b1, u1: top to bottom, left to right
   w?: number;    // USB opening
   h?: number;
+  recessed?: boolean;   // a button that stays behind the panel
 }
 
 export interface EuroModule {

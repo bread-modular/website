@@ -63,7 +63,7 @@ export default function HeroRack() {
         aria-label="The Bread Modular case in 3D: one 42 HP case gets its modules and patch cables, then grows into a double case, two double cases on a stand and a six case studio set"
       >
         <Image
-          src="/images/euro/case-studio.webp"
+          src="/images/euro/case-studio-v2.webp"
           alt="The Bread Modular Studio case: six 3D printed 42 HP Eurorack cases on a stand, filled with modules and patched"
           fill
           sizes="(max-width: 1240px) 100vw, 1200px"

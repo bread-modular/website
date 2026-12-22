@@ -1,4 +1,4 @@
-// Writes public/module-viewer/<slug>.glb from the KiCad boards of the hardware
+// Writes the models in public/module-viewer from the KiCad boards of the hardware
 // repo: board outlines and holes, copper / solder mask / silkscreen textures
 // and the 3D models of the fitted parts. Units are mm; the origin is the upper
 // left corner of the panel front, x right, y up, z out of the panel.
@@ -7,19 +7,21 @@
 //   node app/modules/viewer/export-assets.mjs <path to the hardware repo> [output directory] [slug ...]
 //
 // Needs kicad-cli 10 with the KiCad 3D library, and resvg. The hardware repo is
-// only read. Parts are CC-BY-SA-4.0 (with the KiCad design exception) or GPL-3
+// only read. The file names come from lib/euro/module-assets.ts: give a changed
+// model a new version there, with its pictures. Parts are CC-BY-SA-4.0 (with the KiCad design exception) or GPL-3
 // models of the KiCad library, see public/module-viewer/ATTRIBUTION.md.
 
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { meshopt, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import * as THREE from 'three';
+import { moduleModel } from '../../../lib/euro/module-assets.ts';
 
 const [repo, outDir = 'public/module-viewer', ...only] = process.argv.slice(2);
 if (!repo) {
@@ -45,13 +47,16 @@ const STAND_INS = {
     L4: ['Inductor_SMD.3dshapes/L_Sunlord_MWSA1004S.step'],
     L5: ['Inductor_SMD.3dshapes/L_Sunlord_MWSA1004S.step'],
     J1: ['Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.step', 3.67],
-    SW1: ['Button_Switch_SMD.3dshapes/SW_SPST_B3U-3000P.step'],
   },
   'multi-mix': {
     SW1: ['Button_Switch_SMD.3dshapes/SW_SPST_B3U-1000P.step'],
     SW2: ['Button_Switch_SMD.3dshapes/SW_SPST_B3U-1000P.step'],
   },
 };
+
+// Shown although the board files mark them as not fitted: the LED has its place
+// and its hole in the panel, and the KiCad model is right for both
+const SHOWN = { 'usb-power': ['D10'] };
 
 const matrix = (...rows) => new THREE.Matrix4().set(...rows, 0, 0, 0, 1);
 // From the KiCad export (x = sheet x, y = up from the back copper, z = sheet y)
@@ -99,10 +104,12 @@ const SILK = [238, 238, 232];
 
 const kicad = (...args) => execFileSync('kicad-cli', ['pcb', 'export', ...args], { stdio: 'pipe' });
 
-function addStandIns(folder, text) {
+function prepareBoard(folder, text) {
   const models = STAND_INS[folder] ?? {};
-  return text.split(/^(?=\t\(footprint )/m).map(part => {
-    const model = models[part.match(/"Reference" "([^"]+)"/)?.[1]];
+  return text.split(/^(?=\t\(footprint )/m).map(source => {
+    const ref = source.match(/"Reference" "([^"]+)"/)?.[1];
+    const model = models[ref];
+    const part = SHOWN[folder]?.includes(ref) ? source.replace(/^(\t\t\(attr [^)]*?) dnp\b/m, '$1') : source;
     if (!model || part.includes('(model ')) return part;
     const end = part.indexOf('\n\t)');
     return `${part.slice(0, end)}\n\t\t(model "\${KICAD10_3DMODEL_DIR}/${model[0]}" (offset (xyz 0 ${model[1] ?? 0} 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))${part.slice(end)}`;
@@ -127,9 +134,10 @@ class Bucket {
 }
 const newLayer = () => ({ metal: new Bucket(), plastic: new Bucket() });
 
-const PLASTIC = { black: [0.012, 0.012, 0.013], white: [0.58, 0.565, 0.52], steelBlack: [0.02, 0.02, 0.023] };
+const PLASTIC = { black: [0.012, 0.012, 0.013], white: [0.58, 0.565, 0.52], button: [0.72, 0.71, 0.68], steelBlack: [0.02, 0.02, 0.023] };
 const STEEL = [0.62, 0.63, 0.65];
 const LED_RED = [0.42, 0.012, 0.01];
+const LENS_RED = [0.55, 0.016, 0.013];   // behind a hole it gets less light
 const PRINT_BLACK = [0.012, 0.012, 0.013];
 
 // The STEP colours come without a finish: tell metal and plastic apart
@@ -161,7 +169,7 @@ function simplify(position, normal, index, error) {
   return [p, n, out];
 }
 
-async function addParts(layer, file, place, skip = []) {
+async function addParts(layer, file, place, skip = [], lenses = []) {
   const doc = await io.read(file);
   const mm = new THREE.Matrix4().makeScale(1000, 1000, 1000);
   doc.getRoot().listScenes()[0].traverse(node => {
@@ -184,7 +192,8 @@ async function addParts(layer, file, place, skip = []) {
     }
     const world = new THREE.Matrix4().multiplyMatrices(place, mm).multiply(new THREE.Matrix4().fromArray(node.getWorldMatrix())).multiply(mm.clone().invert());
     for (const { color, position, normal, index } of byColor.values()) {
-      const [finish, tint] = classify(color);
+      let [finish, tint] = classify(color);
+      if (lenses.includes(ref) && finish === 'plastic') tint = LENS_RED;
       layer[finish].add(...simplify(position, normal, index, error), tint, world);
     }
   });
@@ -247,7 +256,33 @@ function readStl(file, error, crease = 0.5) {
   return simplify(p.flatMap(v => [...v]), normal, p.map((_, i) => i), 0);
 }
 
+// The retry button, E-Switch TL3340AF160QG: a black body in a steel cover, with a
+// white round actuator that ends behind the panel. It has no model anywhere, so
+// this is its drawing (P021301), at the place docs/assembly-geometry.json gives
+function addRetryButton(layer, { switch: part, carrier_X_mm: [, face] }) {
+  const y = part.peg_row_YZ_mm[0], [front, rear] = part.body_Z_mm;
+  const box = (bucket, color, [x0, x1], [y0, y1], [z0, z1]) => addGeometry(
+    bucket, new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), color,
+    new THREE.Matrix4().makeTranslation(face + (x0 + x1) / 2, -(y + (y0 + y1) / 2), -(z0 + z1) / 2),
+  );
+  const height = part.body_height_mm, half = part.body_width_Y_mm / 2;
+  box(layer.plastic, PLASTIC.black, [0.05, height - 0.04], [-2, 2], [front + 0.2, rear]);
+  box(layer.metal, STEEL, [0.05, height], [-2, 2], [front, front + 0.2]);
+  for (const side of [-1, 1]) {
+    const flap = side < 0 ? [-half, -half + 0.2] : [half - 0.2, half];
+    box(layer.metal, STEEL, [0.05, height - 0.75], side < 0 ? [-half, -2] : [2, half], [front, front + 0.2]);
+    box(layer.metal, STEEL, [0, height - 0.75], flap, [front, front + 1.5]);
+  }
+  for (const [offset, width] of [[-1.18, 0.65], [0, 0.5], [1.18, 0.65]]) {
+    box(layer.metal, STEEL, [0, 0.15], [offset - width / 2, offset + width / 2], [rear - 0.4, rear + 0.35]);
+  }
+  const radius = part.actuator_diameter_mm / 2, length = front - part.actuator_tip_Z_mm;
+  addLathe(layer.plastic, [[radius, -0.1], [radius, length - 0.12], [radius, length - 0.12], [radius - 0.12, length], [radius - 0.12, length], [0, length]],
+    PLASTIC.button, at(face + part.actuator_axis_height_mm, y, -front), 32);
+}
+
 function usbPowerExtras(layers, folder) {
+  addRetryButton(layers.board, JSON.parse(readFileSync(join(folder, 'docs/assembly-geometry.json'), 'utf8')));
   const brackets = layers.brackets = newLayer(), screws = layers.screws = newLayer();
   const [position, normal, index] = readStl(join(folder, 'panels/bracket/usb-power-bracket.stl'), 0.02);
   for (const y of [22, 106.5]) {
@@ -431,7 +466,7 @@ for (const [slug, product] of Object.entries(PRODUCTS)) {
 
   for (const board of product.boards) {
     const file = join(folder, `${board.file}.kicad_pcb`);
-    writeFileSync(file, addStandIns(product.folder, readFileSync(file, 'utf8')));
+    writeFileSync(file, prepareBoard(product.folder, readFileSync(file, 'utf8')));
     const body = join(work, 'body.glb'), parts = join(work, 'parts.glb');
     kicad('glb', '-f', '--board-only', '--user-origin', '0x0mm', '-o', body, file);
     const { faces, size } = await boardFaces(body, board.place);
@@ -448,7 +483,7 @@ for (const [slug, product] of Object.entries(PRODUCTS)) {
     if (board.layer !== 'panel') {
       kicad('glb', '-f', '--no-dnp', '--no-board-body', '--user-origin', '0x0mm', '-o', parts, file);
       layers[board.layer] = newLayer();
-      await addParts(layers[board.layer], parts, board.place, board.skip);
+      await addParts(layers[board.layer], parts, board.place, board.skip, SHOWN[product.folder]);
     }
   }
   product.extras(layers, folder);
@@ -465,6 +500,7 @@ for (const [slug, product] of Object.entries(PRODUCTS)) {
   await out.transform(weld(), meshopt({ encoder: MeshoptEncoder, level: 'high', quantizePosition: 16, quantizeNormal: 8, quantizeTexcoord: 14 }));
   mkdirSync(outDir, { recursive: true });
   const glb = await io.writeBinary(out);
-  writeFileSync(join(outDir, `${slug}.glb`), glb);
-  console.log(`${slug}.glb  ${Math.round(glb.length / 1024)} KB, ${Math.round(triangles)} part triangles, layers: ${Object.keys(meshes).join(', ')}`);
+  const name = basename(moduleModel(slug));
+  writeFileSync(join(outDir, name), glb);
+  console.log(`${name}  ${Math.round(glb.length / 1024)} KB, ${Math.round(triangles)} part triangles, layers: ${Object.keys(meshes).join(', ')}`);
 }
