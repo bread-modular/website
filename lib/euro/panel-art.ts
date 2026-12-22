@@ -1,6 +1,7 @@
 // Pen drawings on the faceplates: white and gold lines that show the signal
 // flow, as on our hand-labelled panels. Coordinates are panel millimetres (see
-// panels.json); gold is the audio path, white is control and framing.
+// panels.json); gold is the audio path, white is control and framing. The panels
+// whose real boards have bare silver metal there use silver in place of gold.
 
 export interface Stroke {
   pts: number[];      // x1, y1, x2, y2, ...
@@ -22,6 +23,7 @@ export interface PanelArt {
   strokes: Stroke[];
   labels?: ArtLabel[];
   big?: string[];     // pots that take the big white knob
+  silver?: boolean;   // the gold strokes and labels are silver on this panel
 }
 
 const W = (...pts: number[]): Stroke => ({ pts });
@@ -37,6 +39,7 @@ const MIX_COLUMNS = [15.17, 35.49, 55.81, 76.13];
 
 export const PANEL_ART: Record<string, PanelArt> = {
   'power': {
+    silver: true,
     strokes: [G(6.6, 57, 4.3, 62.4, 6.9, 62.4, 4.5, 68.2)],
     labels: [{ text: 'USB POWER', x: 4.9, y: 88, size: 1.5, turn: true }],
   },
@@ -188,6 +191,7 @@ export const PANEL_ART: Record<string, PanelArt> = {
     labels: [{ text: 'DSP', x: 15, y: 79, size: 1.5, gold: true }],
   },
   '4mix': {
+    silver: true,
     big: ['p12', 'p13', 'p14', 'p15'],
     strokes: [
       W(...box(1.3, 7.6, 24.4, 14.6)),

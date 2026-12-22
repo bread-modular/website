@@ -1,7 +1,7 @@
 // Draws a module front panel on a canvas: the 3D printed black panel, its
-// holes, the pen lettering and the white and gold signal-flow lines.
+// holes, the pen lettering and the white and gold (or silver) signal-flow lines.
 
-import { PANEL_BLACK, PANEL_H, PEN_GOLD, PEN_WHITE, type EuroModule } from '@/lib/euro/modules';
+import { PANEL_BLACK, PANEL_H, PEN_WHITE, type EuroModule } from '@/lib/euro/modules';
 import type { ArtLabel, Stroke } from '@/lib/euro/panel-art';
 
 type Ctx = CanvasRenderingContext2D;
@@ -58,9 +58,9 @@ function curvePoints(pts: number[]): number[] {
   return out;
 }
 
-function drawStroke(ctx: Ctx, stroke: Stroke, rand: () => number) {
+function drawStroke(ctx: Ctx, stroke: Stroke, accent: string, rand: () => number) {
   const pts = stroke.smooth ? curvePoints(stroke.pts) : penPoints(stroke.pts, rand);
-  ctx.strokeStyle = stroke.gold ? PEN_GOLD : PEN_WHITE;
+  ctx.strokeStyle = stroke.gold ? accent : PEN_WHITE;
   ctx.lineWidth = PEN_WIDTH;
   ctx.beginPath();
   ctx.moveTo(pts[0], pts[1]);
@@ -87,13 +87,13 @@ function capHeight(size: number) {
   return size < 2 ? size * 1.55 : size * 1.25;
 }
 
-function drawLabel(ctx: Ctx, label: ArtLabel, font: string, capRatio: number) {
+function drawLabel(ctx: Ctx, label: ArtLabel, accent: string, font: string, capRatio: number) {
   const cap = capHeight(label.size);
   ctx.save();
   ctx.translate(label.x, label.y);
   if (label.turn) ctx.rotate(-Math.PI / 2);
   ctx.font = `${cap / capRatio}px ${font}`;
-  ctx.fillStyle = ctx.strokeStyle = label.gold ? PEN_GOLD : PEN_WHITE;
+  ctx.fillStyle = ctx.strokeStyle = label.gold ? accent : PEN_WHITE;
   ctx.lineWidth = cap * 0.05;
   ctx.strokeText(label.text, 0, cap / 2);
   ctx.fillText(label.text, 0, cap / 2);
@@ -131,9 +131,9 @@ export function drawPanel(module: EuroModule, font: string, pxPerMm: number): HT
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.textAlign = 'center';
-  for (const stroke of module.strokes) drawStroke(ctx, stroke, rand);
+  for (const stroke of module.strokes) drawStroke(ctx, stroke, module.accent, rand);
   const capRatio = measureCapRatio(ctx, font);
-  for (const label of module.labels) drawLabel(ctx, label, font, capRatio);
+  for (const label of module.labels) drawLabel(ctx, label, module.accent, font, capRatio);
 
   for (const hole of module.holes) {
     if (hole.kind === 'usb') {
