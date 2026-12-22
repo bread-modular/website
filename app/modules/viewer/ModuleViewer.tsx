@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { VIEWER_MODULES, type ViewerSlug } from './modules';
 import type { ModuleScene, ViewerView } from './scene';
@@ -20,10 +20,25 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<ModuleScene | null>(null);
   const labelRefs = useRef<(HTMLElement | null)[]>([]);
+  const calloutRefs = useRef<(HTMLElement | null)[]>([]);
+  const calloutRootRef = useRef<HTMLUListElement>(null);
   const viewRef = useRef(START);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [view, setView] = useState(START);
+  const [options, setOptions] = useState({ blank: Boolean(viewerModule.blank), callouts: true, bank: 0, bankPressed: false });
+  const optionsRef = useRef(options);
   const [touched, setTouched] = useState(false);
+
+  const change = useCallback((next: Partial<typeof options>) => {
+    const all = optionsRef.current = { ...optionsRef.current, ...next };
+    setOptions(all);
+    sceneRef.current?.setBlank(all.blank);
+    sceneRef.current?.setCallouts(all.callouts);
+    sceneRef.current?.setBank(all.bank);
+  }, []);
+  const nextBank = useCallback(() => {
+    change({ bank: (optionsRef.current.bank + 1) % (viewerModule.banks?.length ?? 1), bankPressed: true });
+  }, [change, viewerModule]);
 
   useEffect(() => {
     const container = canvasRef.current;
@@ -39,6 +54,12 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
         return createModuleScene(container, viewerModule, {
           signal: abort.signal,
           labels: labelRefs.current,
+          callouts: calloutRefs.current,
+          calloutRoot: calloutRootRef.current,
+          blank: optionsRef.current.blank,
+          calloutsOn: optionsRef.current.callouts,
+          bank: optionsRef.current.bank,
+          onBank: nextBank,
           onTouched: () => setTouched(true),
           onLost: () => {
             close();
@@ -55,7 +76,11 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
           return;
         }
         sceneRef.current = scene;
-        if (viewRef.current !== START) scene.setView(viewRef.current);   // chosen while it was loading
+        // Chosen while it was loading
+        if (viewRef.current !== START) scene.setView(viewRef.current);
+        scene.setBlank(optionsRef.current.blank);
+        scene.setCallouts(optionsRef.current.callouts);
+        scene.setBank(optionsRef.current.bank);
         setStatus('ready');
       })
       .catch(() => {
@@ -65,7 +90,7 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
       abort.abort();
       close();
     };
-  }, [viewerModule]);
+  }, [viewerModule, nextBank]);
 
   function show(next: ViewerView) {
     viewRef.current = next;
@@ -89,15 +114,18 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
 
   const ready = status === 'ready';
   const failed = status === 'failed';
+  const { banks } = viewerModule;
+  const bank = banks?.[options.bank];
+  const shown = options.blank && viewerModule.blank ? viewerModule.blank : viewerModule;   // the panel that is on
   return (
-    <section className={styles.viewer} aria-label={`${viewerModule.name} in 3D`}>
-      {!ready && [viewerModule.poster, viewerModule.explodedPoster].map((src, i) => (
+    <section className={`${styles.viewer} ${viewerModule.callouts ? styles.tall : ''}`} aria-label={`${viewerModule.name} in 3D`}>
+      {!ready && [shown.poster, shown.explodedPoster].map((src, i) => (
         // The second picture is needed only without WebGL
         (i === 0 || failed) && (
           <Image
             key={src}
             src={src}
-            alt={i ? viewerModule.inside : viewerModule.description}
+            alt={i ? shown.inside : shown.description}
             fill
             sizes="(max-width: 900px) 100vw, 640px"
             preload={i === 0}
@@ -111,7 +139,7 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
         className={`${styles.canvas} ${ready ? styles.ready : ''}`}
         role="application"
         aria-roledescription="3D model"
-        aria-label={`${view.exploded ? viewerModule.inside : viewerModule.description}. Arrow keys turn it, plus and minus zoom, Home resets.`}
+        aria-label={`${view.exploded ? shown.inside : shown.description}. Arrow keys turn it, plus and minus zoom, Home resets.`}
         tabIndex={ready ? 0 : -1}
         aria-hidden={!ready}
         onKeyDown={onKeyDown}
@@ -124,6 +152,52 @@ function Viewer({ slug }: { slug: ViewerSlug }) {
           </div>
         ))}
       </div>
+
+      {!failed && viewerModule.callouts && (
+        <ul ref={calloutRootRef} className={`${styles.callouts} ${ready ? '' : styles.hidden}`} aria-label="Controls">
+          {viewerModule.callouts.map(({ id, name, detail, knob }, i) => (
+            <li key={id} ref={element => { calloutRefs.current[i] = element; }}>
+              {id === 'bank' && banks && bank ? (
+                <button type="button" className={styles.callout} onClick={nextBank} title="Next bank" aria-label={`Bank button: bank ${bank.name}. Press for bank ${banks[(options.bank + 1) % banks.length].name}`}>
+                  <strong>Bank<span className={styles.roomy}> button</span></strong>
+                  <span className={styles.banks}>
+                    {banks.map(other => <i key={other.name} className={other === bank ? styles.bankOn : ''}>{other.name}</i>)}
+                  </span>
+                </button>
+              ) : (
+                <span className={styles.callout}>
+                  <strong className={knob === undefined ? '' : styles.roomy}>{name}</strong>
+                  {knob === undefined || !bank
+                    ? <small className={styles.roomy}>{detail}</small>
+                    : <small><span className={styles.roomy}>Bank </span>{bank.name} · CC {bank.first + knob}</small>}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {banks && bank && (
+        <p className={styles.srOnly} role="status">
+          {options.bankPressed ? `Bank ${bank.name}: knobs 1 to 4 send CC ${[0, 1, 2, 3].map(knob => bank.first + knob).join(', ')}` : ''}
+        </p>
+      )}
+
+      {viewerModule.blank && (
+        <div className={styles.topBar}>
+          <div className={styles.modes} role="group" aria-label="Front panel">
+            <button type="button" aria-pressed={options.blank} onClick={() => change({ blank: true })}>Blank<span className={styles.panelWord}> panel</span></button>
+            <button type="button" aria-pressed={!options.blank} onClick={() => change({ blank: false })}>Labelled</button>
+          </div>
+          {ready && viewerModule.callouts && (
+            <div className={styles.tools}>
+              <button type="button" className={styles.calloutToggle} aria-pressed={options.callouts} onClick={() => change({ callouts: !options.callouts })}>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h11M10 5.5l4.5 4.5-4.5 4.5" /></svg>
+                Callouts
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {status === 'loading' && (
         <p className={styles.note} role="status"><span className={styles.spinner} aria-hidden="true" />Loading 3D</p>
