@@ -30,8 +30,6 @@ export interface ViewerModule {
   labelRoom: number;             // px over the exploded module for the labels, where they fit
   assembled: { azimuth: number; polar: number };
   exploded: { azimuth: number; polar: number };
-  // A second panel that comes with the module, shown first. It is thicker, which lifts the layers on it (mm)
-  blank?: { layer: string; replaces: string; lift: Record<string, number>; poster: string; explodedPoster: string; description: string; inside: string };
   callouts?: Callout[];
   // The button with the callout 'bank' steps through these; every knob sends the next CC after first
   banks?: { name: string; first: number; led: [x: number, y: number, z: number] }[];
@@ -81,30 +79,20 @@ export const VIEWER_MODULES: Record<ViewerSlug, ViewerModule> = {
   'mcc': {
     ...files('mcc'),
     name: 'MCC',
-    description: 'MCC, a 6 HP Eurorack CV to MIDI CC module: a black panel with white lettering, MIDI in and out jacks, four knobs with a CV jack beside each, a bank button and three red LEDs',
-    inside: 'Pulled apart: knobs, button cap and jack nuts, the front panel, and one circuit board with the jacks, pots, button and LEDs on its front and the ATtiny1616 processor, op-amps and power header on its back',
+    description: 'MCC, a 6 HP Eurorack CV to MIDI CC module: a plain black 3D-printed panel without lettering, MIDI in and out jacks, four knobs with a CV jack beside each, a bank button and three red LEDs',
+    inside: 'Pulled apart: knobs, button cap and jack nuts, the plain black 3D-printed panel, and one circuit board with the jacks, pots, button and LEDs on its front and the ATtiny1616 processor, op-amps and power header on its back',
     width: 30,
     height: 128.5,
-    layers: { knobs: [0, 0, 50], nuts: [0, 0, 30], panel: [0, 0, 12], blank: [0, 0, 12], carrier: [0, 0, -34] },
+    layers: { knobs: [0, 0, 50], nuts: [0, 0, 30], panel: [0, 0, 12], carrier: [0, 0, -34] },
     labels: [
-      { layer: 'panel', name: 'Labelled panel', detail: '6 HP' },
-      { layer: 'blank', name: 'Blank panel', detail: '3D printed' },
+      { layer: 'panel', name: 'Front panel', detail: '3D printed' },
       { layer: 'carrier', name: 'Main board', detail: 'ATtiny1616', x: 22 },
     ],
     labelRoom: 84,
     assembled: { azimuth: 0.56, polar: 1.34 },
     exploded: { azimuth: 0.9, polar: 1.26 },
-    blank: {
-      layer: 'blank',
-      replaces: 'panel',
-      lift: { nuts: 0.4 },
-      poster: '/module-viewer/posters/mcc-blank.webp',
-      explodedPoster: '/module-viewer/posters/mcc-blank-exploded.webp',
-      description: 'MCC, a 6 HP Eurorack CV to MIDI CC module, with its blank 3D-printed panel: a plain light plate without lettering, MIDI in and out jacks, four knobs with a CV jack beside each, a bank button and three red LEDs',
-      inside: 'Pulled apart: knobs, button cap and jack nuts, the blank 3D-printed panel with its holes, and one circuit board with the jacks, pots, button and LEDs on its front and the ATtiny1616 processor, op-amps and power header on its back',
-    },
     callouts: [
-      { id: 'midi-in', name: 'MIDI IN', detail: 'Mono jack', layer: 'nuts', near: [4.6, 17, 3.4], far: [-15, 17, 10] },
+      { id: 'midi-in', name: 'MIDI IN', detail: 'Mono jack', layer: 'nuts', near: [4.6, 17, 3.8], far: [-15, 17, 10.4] },
       { id: 'midi-out', name: 'MIDI OUT', detail: 'Mono jack', layer: 'carrier', near: [26, 17, 3.4], far: [46, 17, 3.4], outward: true },
       ...[37, 58.25, 79.5, 100.75].map((y, knob): Callout => (
         { id: `knob-${knob + 1}`, name: `Knob ${knob + 1}`, knob, layer: 'knobs', near: [0.8, y, 15], far: [-15, y, 15] }
