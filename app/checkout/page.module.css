@@ -1,0 +1,55 @@
+.message {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 72px 0 40px;
+}
+
+.message h1 {
+  margin-top: 12px;
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+
+.message > p {
+  margin-top: 14px;
+  color: var(--ink-soft);
+}
+
+.message > p a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.order {
+  margin-top: 28px;
+  padding: 8px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-soft);
+}
+
+.order div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.order div + div {
+  border-top: 1px solid var(--line);
+}
+
+.order .total {
+  font-weight: 600;
+}
+
+.actions {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { ORDER_EMAIL, getBuying, orderMailto, parseCheckoutUrl, parsePrice, storeEnvNames } from '../lib/euro/checkout.ts';
+import { ORDER_EMAIL, orderMailto, parseCart, quantityProblem, toPrice } from '../lib/euro/checkout.ts';
+import { PRICE_IDS, SHIPPING_RATES, countDownStock, createCheckout, fetchStore, getShop } from '../lib/euro/stripe.ts';
 import { PRODUCTS, downloadUrl } from '../lib/euro/products.ts';
 import { FIRMWARES } from '../lib/euro/firmwares.ts';
 import { SCENES } from '../app/modules/[slug]/scenes.ts';
@@ -17,43 +18,132 @@ import nextConfig from '../next.config.ts';
 const { pathToRegexp } = createRequire(import.meta.url)('next/dist/compiled/path-to-regexp');
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-test('without configuration a module is ordered by email, with no price', () => {
-  for (const { slug } of PRODUCTS) assert.deepEqual(getBuying(slug, {}), { checkout: null, price: null });
+// Stripe with these products by slug: { price, stock, orders, active }
+function fakeShop(products, mode = 'live') {
+  const sessions = [];
+  const updates = [];
+  const slugOf = id => Object.keys(products).find(slug => PRICE_IDS[mode][slug] === id);
+  const stripe = {
+    prices: {
+      async retrieve(id) {
+        const slug = slugOf(id);
+        const { price = 12900, stock, orders, active = true } = products[slug] ?? {};
+        const metadata = { ...(stock !== undefined && { stock }), ...(orders && { stock_orders: orders }) };
+        return { active, type: 'one_time', unit_amount: price, currency: 'usd', product: { id: `prod_${slug}`, name: slug, active: true, metadata } };
+      },
+    },
+    shippingRates: { async retrieve(id) { assert.equal(id, SHIPPING_RATES[mode]); return { fixed_amount: { amount: 1500, currency: 'usd' } }; } },
+    products: {
+      async update(id, { metadata }) {
+        updates.push([id, metadata.stock]);
+        Object.assign(products[id.slice(5)], { stock: metadata.stock, orders: metadata.stock_orders });
+      },
+    },
+    checkout: { sessions: { async create(params) { sessions.push(params); return { id: 'cs_1', url: 'https://checkout.stripe.com/c/1' }; } } },
+  };
+  return { shop: { stripe, mode }, sessions, updates, products };
+}
+
+const quiet = t => t.mock.method(console, 'error', () => {});
+
+test('live prices need APP_ENV=production and a live key, never one without the other', t => {
+  quiet(t);
+  assert.equal(getShop({}), null);
+  assert.equal(getShop({ STRIPE_SECRET_KEY: 'sk_test_x' }).mode, 'test');
+  assert.equal(getShop({ STRIPE_SECRET_KEY: 'sk_live_x', APP_ENV: 'production' }).mode, 'live');
+  assert.equal(getShop({ STRIPE_SECRET_KEY: 'sk_live_x' }), null);
+  assert.equal(getShop({ STRIPE_SECRET_KEY: 'sk_test_x', APP_ENV: 'production' }), null);
 });
 
-test('each module has its own checkout link and price', () => {
-  assert.deepEqual(storeEnvNames('usb-power-15w'), { checkoutUrl: 'STORE_USB_POWER_15W_CHECKOUT_URL', price: 'STORE_USB_POWER_15W_PRICE' });
-  const env = { STORE_MULTI_MIX_CHECKOUT_URL: ' https://pay.example.com/multi-mix ', STORE_MULTI_MIX_PRICE: 'USD 12.50' };
-  assert.deepEqual(getBuying('multi-mix', env), {
-    checkout: { url: 'https://pay.example.com/multi-mix', host: 'pay.example.com' },
-    price: { amount: '12.50', currency: 'USD', text: '$12.50' },
+test('every module has its own live price, and a test price', () => {
+  const live = PRODUCTS.map(({ slug }) => PRICE_IDS.live[slug]);
+  assert.equal(new Set(live).size, PRODUCTS.length);
+  for (const { slug } of PRODUCTS) {
+    assert.match(PRICE_IDS.test[slug], /^price_/);
+    assert.ok(!live.includes(PRICE_IDS.test[slug]), slug);
+  }
+});
+
+test('amounts are written as Stripe counts them', () => {
+  assert.deepEqual(toPrice(12950, 'usd'), { unit: 12950, amount: '129.50', currency: 'USD', text: '$129.50' });
+  assert.equal(toPrice(5000, 'jpy').text, '¥5,000');
+});
+
+test('a cart from the browser holds only our modules, in whole numbers', () => {
+  assert.deepEqual(parseCart({ mcc: 2 }), { mcc: 2 });
+  for (const bad of [null, [], 'mcc', { nope: 1 }, { mcc: 0 }, { mcc: -1 }, { mcc: 1.5 }, { mcc: '2' }, { mcc: 11 }, { __proto__: null, constructor: 1 }]) {
+    assert.equal(parseCart(bad), null, JSON.stringify(bad));
+  }
+});
+
+test('stock limits what can be ordered', () => {
+  const offer = left => ({ price: toPrice(100, 'usd'), left });
+  assert.equal(quantityProblem(undefined, 1), 'Not available right now');
+  assert.equal(quantityProblem(offer(null), 10), null);
+  assert.equal(quantityProblem(offer(0), 1), 'Sold out');
+  assert.equal(quantityProblem(offer(2), 2), null);
+  assert.equal(quantityProblem(offer(2), 3), 'Only 2 left');
+});
+
+test('the store reads prices, shipping and stock from Stripe', async t => {
+  quiet(t);
+  const { shop } = fakeShop({ 'usb-power-15w': { price: 4900 }, 'multi-mix': { stock: '3' }, mcc: { active: false } });
+  const store = await fetchStore(shop);
+  assert.equal(store.shipping.text, '$15.00');
+  assert.deepEqual(store.offers, {
+    'usb-power-15w': { price: toPrice(4900, 'usd'), left: null },
+    'multi-mix': { price: toPrice(12900, 'usd'), left: 3 },
   });
-  assert.deepEqual(getBuying('usb-power-15w', env), { checkout: null, price: null });
-});
-
-test('only https links to a real host are a checkout', () => {
-  for (const bad of [undefined, '', ' ', 'pay.example.com', 'http://pay.example.com', 'javascript:alert(1)', 'https://user:pw@pay.example.com', 'https://localhost/x', '/checkout']) {
-    assert.equal(parseCheckoutUrl(bad), null, String(bad));
+  for (const [stock, left] of [['250', 10], ['0', 0], ['ten', 0], ['-1', 0], ['', null]]) {
+    assert.equal((await fetchStore(fakeShop({ mcc: { stock } }).shop)).offers.mcc.left, left, `stock "${stock}"`);
   }
 });
 
-test('a price needs a currency and a positive amount', () => {
-  assert.equal(parsePrice('EUR 99').text, '€99.00');
-  for (const bad of [undefined, '', '99', '$99', 'usd 99', 'USD 0', 'USD 0.00', 'USD -5', 'USD 9.999', 'USD 1,299', 'USD TBD']) {
-    assert.equal(parsePrice(bad), null, String(bad));
-  }
+test('checkout uses our prices and refuses more than the stock', async () => {
+  const { shop, sessions } = fakeShop({ mcc: { stock: '2' }, 'multi-mix': {} });
+  assert.deepEqual(await createCheckout(shop, {}, 'https://x.test'), { problem: 'Your cart is empty.' });
+  assert.deepEqual(await createCheckout(shop, { mcc: 3 }, 'https://x.test'), { problem: 'MCC: only 2 left.' });
+  assert.equal(sessions.length, 0);
+
+  assert.deepEqual(await createCheckout(shop, { mcc: 2, 'multi-mix': 1 }, 'https://x.test'), { url: 'https://checkout.stripe.com/c/1' });
+  const [session] = sessions;
+  assert.deepEqual(session.line_items, [{ price: PRICE_IDS.live['multi-mix'], quantity: 1 }, { price: PRICE_IDS.live.mcc, quantity: 2 }]);
+  assert.deepEqual(session.shipping_options, [{ shipping_rate: SHIPPING_RATES.live }]);
+  assert.equal(session.success_url, 'https://x.test/checkout/success?session_id={CHECKOUT_SESSION_ID}');
+  assert.ok(session.expires_at > Date.now() / 1000 + 30 * 60, 'Stripe wants 30 minutes or more');
+  await createCheckout(shop, { 'multi-mix': 1 }, 'https://x.test');
+  assert.equal(sessions[1].expires_at, undefined);
 });
 
-test('the order email is addressed, prefilled and makes up no amount', () => {
-  const link = new URL(orderMailto('Multi Mix', null));
+test('a paid order counts the stock down once', async t => {
+  quiet(t);
+  const { shop, updates, products } = fakeShop({ mcc: { stock: '5' }, 'multi-mix': {} });
+  const order = (id, cart, payment_status = 'paid') => ({ id: `cs_${id}`, payment_intent: `pi_${id}`, payment_status, metadata: { cart: JSON.stringify(cart) } });
+  await countDownStock(shop, order(1, { mcc: 2, 'multi-mix': 1 }));
+  await countDownStock(shop, order(1, { mcc: 2, 'multi-mix': 1 }));   // sent again
+  assert.deepEqual(updates, [['prod_mcc', '3']], 'Multi Mix has no limit');
+  await countDownStock(shop, order(2, { mcc: 1 }, 'unpaid'));
+  await countDownStock(shop, { id: 'cs_old', payment_status: 'paid', metadata: {} });
+  assert.equal(products.mcc.stock, '3');
+  for (let id = 3; id < 20; id++) await countDownStock(shop, order(id, { mcc: 1 }));
+  assert.equal(products.mcc.stock, '0', 'never below zero');
+  assert.ok(products.mcc.orders.startsWith('pi_19 pi_18 ') && 7 * 67 < 500);
+});
+
+test('test prices are shared by modules: both quantities count', async () => {
+  const { shop, updates } = fakeShop({ 'usb-power-15w': { stock: '9' } }, 'test');
+  await countDownStock(shop, { id: 'cs_1', payment_intent: 'pi_1', payment_status: 'paid', metadata: { cart: '{"mcc":1,"usb-power-15w":2}' } });
+  assert.deepEqual(updates, [['prod_usb-power-15w', '6']]);
+});
+
+test('without Stripe a module is ordered by email, prefilled and with no price', () => {
+  const link = new URL(orderMailto('Multi Mix'));
   assert.equal(link.protocol, 'mailto:');
   assert.equal(link.pathname, ORDER_EMAIL);
   assert.equal(link.searchParams.get('subject'), 'Order request: Multi Mix');
   const body = link.searchParams.get('body');
   assert.match(body, /I would like to order: Multi Mix\r\n/);
-  assert.match(body, /Quantity: 1/);
   assert.doesNotMatch(body, /Price|\$/);
-  assert.match(new URL(orderMailto('Multi Mix', parsePrice('USD 12.50'))).searchParams.get('body'), /Price on the website: \$12\.50 USD/);
 });
 
 test('old module links still go to the Original pages, the Eurorack ones do not', async () => {

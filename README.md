@@ -31,26 +31,39 @@ To add a module: an entry in `lib/euro/products.ts`, its files in `public/downlo
 redirect of `next.config.ts`, and its 3D model and pictures (`app/modules/viewer`, `public/module-viewer`). When you change one of those files,
 give it a new name with the version in `lib/euro/module-assets.ts`: browsers and the image optimizer keep the old one.
 
-How a module is bought is set in the server's environment (in Vercel: Project Settings, Environment Variables):
+### Selling with Stripe
 
-| Variable | Example |
+The cart is a drawer on every Eurorack page (`app/components/euro/Cart.tsx`) and payment is on Stripe Checkout.
+Names and amounts at checkout come from Stripe: change a price there. The price IDs and the shipping rate are in
+`lib/euro/stripe.ts`. A changed price is a new ID in Stripe, so replace it there too.
+
+| Variable | Value |
 |---|---|
-| `STORE_USB_POWER_15W_CHECKOUT_URL`, `STORE_MULTI_MIX_CHECKOUT_URL`, `STORE_MCC_CHECKOUT_URL` | `https://buy.stripe.com/...` |
-| `STORE_USB_POWER_15W_PRICE`, `STORE_MULTI_MIX_PRICE`, `STORE_MCC_PRICE` | `USD 129.00` |
+| `STRIPE_SECRET_KEY` | Production: the live key. Anywhere else: the test key (`.env.local` on your computer). |
+| `APP_ENV` | `production` in production only. It selects the live price IDs. |
+| `STRIPE_WEBHOOK_SECRET` | For stock, see below. |
 
-- All are optional. The checkout link is a page hosted by the payment provider (a Stripe Payment Link, for example).
-  It must be `https`. With it, the button is **Buy now** and opens that page.
-- Without a link the button is **Buy by email**: an order request to hello@breadmodular.com, prefilled.
-- The price is a three letter currency code, a space and the amount. Use the same amount as the checkout page.
-  Without it the page shows no price.
-- A value that is not valid is ignored, and the server log says so.
-- The pages are built ahead of time: **build and deploy again after a change**.
+- A live key without `APP_ENV=production`, or a test key with it, closes the shop. The server log says so.
+- Without a key the button is **Buy by email**: an order request to hello@breadmodular.com, prefilled.
+- In test mode the prices of the Original Base module stand in for all modules.
+- The site shows a new price or stock within about a minute. Checkout always asks Stripe.
+
+### Stock
+
+1. In Stripe, open the product and add the metadata `stock` with the units you have: `25`. Without it there is no limit,
+   `0` is sold out. To restock, change the number.
+2. Once: add a webhook in Stripe to `https://breadmodular.com/api/stripe-webhook` with the events
+   `checkout.session.completed` and `checkout.session.async_payment_succeeded`, and put its signing secret in
+   `STRIPE_WEBHOOK_SECRET`. **Without it paid orders do not count the stock down.**
+
+The website writes `stock_orders` next to it: the last orders it counted. Stock is not held while someone pays, so two people
+can buy the last unit at the same moment. A refund does not add the unit back.
 
 Check the store with `npm run test:store` (Node 22.18 or newer).
 
 ### Before the first units ship
 
-- [ ] Set the checkout links and prices above, or keep the order by email and make sure hello@breadmodular.com is read.
+- [ ] Set the Stripe variables above, and `stock` for each module.
 - [ ] Multi Mix: replace the USB IDs `1209:0005` and `1209:0006` in the firmware and bootloader. They are shared
       pid.codes test IDs, for development only.
 - [ ] Multi Mix: measure the current it draws, then replace the estimate in its specs.

@@ -73,7 +73,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-button);
   background: var(--ink);
   color: var(--paper);
   font-size: 0.9375rem;

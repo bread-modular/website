@@ -37,6 +37,8 @@ const jsonLd = {
   ],
 };
 
+export const revalidate = 60;   // prices and stock
+
 export default async function Home() {
   const [latestPost] = await getAllBlogPosts();
 
