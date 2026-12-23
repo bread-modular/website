@@ -5,9 +5,10 @@ import { notFound } from 'next/navigation';
 import EuroLayout from '@/app/components/euro/EuroLayout';
 import ModuleViewer from '@/app/modules/viewer/ModuleViewer';
 import { formatBytes } from '@/lib/euro/case';
-import { getBuying, type Buying } from '@/lib/euro/checkout';
+import type { Offer } from '@/lib/euro/checkout';
 import { PRODUCTS, downloadUrl, getProduct, productPath, socialImage, type Product } from '@/lib/euro/products';
 import { SOCIAL_SITE } from '@/lib/euro/social';
+import { getStore } from '@/lib/euro/store';
 import BuyBox from './BuyBox';
 import DawPatch from './DawPatch';
 import MccChain from './MccChain';
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export const dynamicParams = false;
+export const revalidate = 60;   // price, stock and shipping
 
 export function generateStaticParams() {
   return PRODUCTS.map(({ slug }) => ({ slug }));
@@ -46,7 +48,7 @@ function fileType(file: string): string {
   return type === 'FCStd' ? 'FreeCAD' : type.toUpperCase();
 }
 
-function jsonLd(product: Product, { price, checkout }: Buying) {
+function jsonLd(product: Product, offer?: Offer) {
   const url = `${SITE}${productPath(product)}`;
   return {
     '@context': 'https://schema.org',
@@ -60,8 +62,16 @@ function jsonLd(product: Product, { price, checkout }: Buying) {
         category: 'Eurorack module',
         brand: { '@type': 'Brand', name: 'Bread Modular' },
         additionalProperty: product.specs.map(({ label, value }) => ({ '@type': 'PropertyValue', name: label, value })),
-        // An offer only when there is a real price and a place to pay. No stock claim.
-        ...(price && checkout && { offers: { '@type': 'Offer', price: price.amount, priceCurrency: price.currency, url } }),
+        // Without a price from Stripe there is no offer
+        ...(offer && {
+          offers: {
+            '@type': 'Offer',
+            price: offer.price.amount,
+            priceCurrency: offer.price.currency,
+            availability: `https://schema.org/${offer.left === 0 ? 'OutOfStock' : 'InStock'}`,
+            url,
+          },
+        }),
       },
       {
         '@type': 'BreadcrumbList',
@@ -105,12 +115,13 @@ function BlankPanel({ product }: { product: Product }) {
 export default async function ModulePage({ params }: Props) {
   const product = getProduct((await params).slug);
   if (!product) notFound();
-  const buying = getBuying(product.slug);
+  const store = await getStore();
+  const offer = store?.offers[product.slug];
   const next = PRODUCTS[(PRODUCTS.indexOf(product) + 1) % PRODUCTS.length];
 
   return (
     <EuroLayout>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(product, buying)).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(product, offer)).replace(/</g, '\\u003c') }} />
       <div className={ui.container}>
         <div className={styles.product}>
           <header className={styles.head}>
@@ -124,7 +135,7 @@ export default async function ModulePage({ params }: Props) {
           </div>
 
           <div className={styles.panel}>
-            <BuyBox name={product.name} buying={buying} />
+            <BuyBox slug={product.slug} name={product.name} offer={offer} shipping={store?.shipping ?? null} />
 
             {product.slug === 'mcc' && <BlankPanel product={product} />}
 

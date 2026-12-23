@@ -7,6 +7,8 @@
   --paper-soft: #f6f6f4;
   --accent: #c8962d;
   --radius: 16px;
+  --radius-button: 8px;
+  --radius-tag: 5px;
   --page: 1160px;
   --header-height: 100px;
   --mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -41,13 +43,13 @@
   height: var(--header-height);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  gap: 12px;
 }
 
 .logo {
   display: flex;
   align-items: center;
+  margin-right: auto;
 }
 
 .logo img {
@@ -65,7 +67,7 @@
 
 .nav a {
   padding: 8px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-button);
   color: var(--ink-soft);
   transition: color 0.15s, background 0.15s;
 }
@@ -88,7 +90,7 @@
   height: 40px;
   margin-right: -8px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-button);
   background: none;
   cursor: pointer;
   align-items: center;
@@ -141,8 +143,14 @@
 }
 
 @media (max-width: 760px) {
+  .headerInner {
+    gap: 4px;
+  }
+
+  /* After the cart */
   .menuButton {
     display: flex;
+    order: 1;
   }
 
   .nav {
@@ -167,7 +175,6 @@
 
   .nav a {
     padding: 12px 14px;
-    border-radius: 12px;
   }
 
   .nav a.navOriginal {

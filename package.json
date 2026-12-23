@@ -20,6 +20,7 @@
     "react-dom": "^19.2.8",
     "remark": "^15.0.1",
     "remark-html": "^16.0.1",
+    "stripe": "^23.4.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

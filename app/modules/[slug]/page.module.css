@@ -77,27 +77,29 @@
 }
 
 .buyActions {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);   /* 60% cart, 40% DIY IT */
   gap: 8px;
 }
 
 .buyActions .buyButton {
-  flex: 1;
   min-height: 58px;
+  padding: 0 12px;
   font-size: 1.125rem;
   font-weight: 600;
 }
 
-.buyActions .filesButton {
+.buyActions .diyButton {
   min-height: 58px;
+  padding: 0 12px;
   background: var(--paper);
 }
 
-.buyActions a:focus-visible,
+.buyActions > :focus-visible,
 .copy:focus-visible,
 .downloads a:focus-visible,
 .next a:focus-visible,
-.mobileBarOpen a:focus-visible {
+.mobileBarOpen > :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
@@ -112,6 +114,16 @@
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.buyActions button:disabled,
+.mobileBarOpen button:disabled {
+  cursor: default;
+}
+
+.lowStock {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .emailRow {

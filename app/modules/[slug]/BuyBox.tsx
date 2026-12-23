@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ORDER_EMAIL, orderMailto, orderSubject, orderText, type Buying } from '@/lib/euro/checkout';
+import { addToCart, openCart, useCart } from '@/lib/euro/cart';
+import { LOW_STOCK, ORDER_EMAIL, maxQuantity, orderMailto, orderSubject, orderText, type Offer, type Price } from '@/lib/euro/checkout';
+import type { ProductSlug } from '@/lib/euro/products';
 import ui from '@/app/components/euro/ui.module.css';
 import styles from './page.module.css';
 
@@ -23,13 +25,26 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-function BuyLink({ name, buying, className }: { name: string; buying: Buying; className: string }) {
-  return buying.checkout
-    ? <a href={buying.checkout.url} className={className}>Buy now</a>
-    : <a href={orderMailto(name, buying.price)} className={className}>Buy by email</a>;
+interface Props {
+  slug: ProductSlug;
+  name: string;
+  offer?: Offer;            // none while Stripe is not configured: order by email
+  shipping: Price | null;
 }
 
-export default function BuyBox({ name, buying }: { name: string; buying: Buying }) {
+function BuyButton({ slug, name, offer, className }: Omit<Props, 'shipping'> & { className: string }) {
+  const inCart = useCart()[slug] ?? 0;
+  if (!offer) return <a href={orderMailto(name)} className={className}>Buy by email</a>;
+  if (offer.left === 0) return <button type="button" className={className} disabled>Sold out</button>;
+  const full = inCart >= maxQuantity(offer);
+  return (
+    <button type="button" className={className} onClick={() => { addToCart(slug, maxQuantity(offer)); openCart(); }}>
+      {full ? 'View cart' : 'Add to cart'}
+    </button>
+  );
+}
+
+export default function BuyBox({ slug, name, offer, shipping }: Props) {
   const buttonRef = useRef<HTMLDivElement>(null);
   const [passed, setPassed] = useState(false);   // phones: the button has scrolled away
 
@@ -46,17 +61,22 @@ export default function BuyBox({ name, buying }: { name: string; buying: Buying 
   return (
     <>
       <div className={styles.buy}>
-        {buying.price && <p className={styles.price}>{buying.price.text} <small>{buying.price.currency}</small></p>}
+        {offer && <p className={styles.price}>{offer.price.text} <small>{offer.price.currency}</small></p>}
         <div ref={buttonRef} className={styles.buyActions}>
-          <BuyLink name={name} buying={buying} className={`${ui.button} ${styles.buyButton}`} />
-          <a href="#downloads" className={`${ui.buttonGhost} ${styles.filesButton}`}>Files <span aria-hidden="true">↓</span></a>
+          <BuyButton slug={slug} name={name} offer={offer} className={`${ui.button} ${styles.buyButton}`} />
+          <a href="#downloads" className={`${ui.buttonGhost} ${styles.diyButton}`}>DIY IT <span aria-hidden="true">↓</span></a>
         </div>
-        {buying.checkout ? (
-          <p className={styles.buyNote}>You pay on {buying.checkout.host}. Questions? Write to <a href={`mailto:${ORDER_EMAIL}`}>{ORDER_EMAIL}</a>.</p>
+        {offer ? (
+          <p className={styles.buyNote}>
+            {offer.left !== null && offer.left > 0 && offer.left <= LOW_STOCK && <strong className={styles.lowStock}>Only {offer.left} left. </strong>}
+            {offer.left === 0
+              ? <>Write to <a href={`mailto:${ORDER_EMAIL}`}>{ORDER_EMAIL}</a> to ask when it is back.</>
+              : <>{shipping && `Ships worldwide for ${shipping.text}. `}Questions? Write to <a href={`mailto:${ORDER_EMAIL}`}>{ORDER_EMAIL}</a>.</>}
+          </p>
         ) : (
           <>
             <p className={styles.buyNote}>
-              This opens an order request, no payment yet. We reply with {buying.price ? 'the total with shipping' : 'the price, shipping'} and availability.
+              This opens an order request, no payment yet. We reply with the price, shipping and availability.
             </p>
             <div className={styles.emailRow}>
               <span className={styles.emailAddress}>{ORDER_EMAIL}</span>
@@ -64,16 +84,16 @@ export default function BuyBox({ name, buying }: { name: string; buying: Buying 
             </div>
             <details className={styles.orderText}>
               <summary>No mail app? Copy the order text</summary>
-              <pre>{`Subject: ${orderSubject(name)}\n\n${orderText(name, buying.price)}`}</pre>
-              <CopyButton text={orderText(name, buying.price)} label="Copy order text" />
+              <pre>{`Subject: ${orderSubject(name)}\n\n${orderText(name)}`}</pre>
+              <CopyButton text={orderText(name)} label="Copy order text" />
             </details>
           </>
         )}
       </div>
 
       <div className={passed ? styles.mobileBarOpen : styles.mobileBar} inert={!passed}>
-        <span><strong>{name}</strong>{buying.price && ` · ${buying.price.text}`}</span>
-        <BuyLink name={name} buying={buying} className={ui.button} />
+        <span><strong>{name}</strong>{offer && ` · ${offer.price.text}`}</span>
+        <BuyButton slug={slug} name={name} offer={offer} className={ui.button} />
       </div>
     </>
   );

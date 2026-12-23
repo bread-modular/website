@@ -88,7 +88,7 @@
   gap: 8px;
   padding: 6px 12px 6px 9px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-tag);
   background: rgba(255, 255, 255, 0.9);
   font-family: var(--mono);
   font-size: 0.6875rem;
