@@ -1,0 +1,1481 @@
+/* Eurorack 16bit Sampler settings page, matching the Bread Modular firmware family
+   (32bit Master, Multi-Mix, Audio Lab) design tokens and responsive shell. */
+
+.root {
+  --surface-0: #121211;
+  --surface-1: #1a1a19;
+  --surface-2: #232321;
+  --surface-3: #2c2c29;
+  --line: #34342f;
+  --text-primary: #f0efec;
+  --text-secondary: #c3c2b7;
+  --text-muted: #8f8e85;
+  --track: #2e2e2b;
+  --accent: #e3a443;
+  --accent-dim: #8a6a35;
+  --accent-ink: #1a1408;
+  --bus-a: #e3a443;
+  --bus-a-soft: rgba(227, 164, 67, 0.14);
+  --bus-a-line: rgba(227, 164, 67, 0.42);
+  --bus-b: #5db7c9;
+  --bus-b-soft: rgba(93, 183, 201, 0.14);
+  --bus-b-line: rgba(93, 183, 201, 0.42);
+  --ok: #2f7a45;
+  --warning: #fab219;
+  --critical: #d03b3b;
+  --side-w: 256px;
+
+  color-scheme: dark;
+  height: 100%;
+  background: var(--surface-0);
+  color: var(--text-primary);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  position: relative;
+}
+
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+}
+
+.root button,
+.root input,
+.root select {
+  font: inherit;
+  color: inherit;
+}
+
+.root h4,
+.root h5,
+.root p {
+  margin: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side-w);
+}
+
+.main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.scrollArea {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Mobile top bar (shown only in narrow mode) */
+.mobileBar {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+.mobileBrand {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+/* ---- Panels ---- */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.panelName {
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.panelSub {
+  color: var(--text-muted);
+  font-size: 11px;
+  min-width: 0;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.panelBody {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- Split Keyboard ---- */
+
+.kbWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupHeaders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.groupHeader {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.groupHeaderA {
+  background: var(--bus-a-soft);
+  border-color: var(--bus-a-line);
+}
+
+.groupHeaderB {
+  background: var(--bus-b-soft);
+  border-color: var(--bus-b-line);
+}
+
+.groupHeaderTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.groupBadgeA,
+.groupBadgeB {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.groupBadgeA {
+  background: var(--bus-a);
+  color: var(--accent-ink);
+}
+
+.groupBadgeB {
+  background: var(--bus-b);
+  color: #0b1c21;
+}
+
+.groupKeys {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.groupSub {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.keyboard {
+  position: relative;
+  width: 100%;
+  height: 152px;
+  user-select: none;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface-0);
+  padding: 4px;
+}
+
+.groupSplitBackdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 57.14% 42.86%;
+  pointer-events: none;
+}
+
+.splitZoneA {
+  background: linear-gradient(180deg, rgba(227, 164, 67, 0.12), rgba(227, 164, 67, 0.03));
+  border-right: 2px dashed var(--bus-a-line);
+}
+
+.splitZoneB {
+  background: linear-gradient(180deg, rgba(93, 183, 201, 0.12), rgba(93, 183, 201, 0.03));
+}
+
+.whiteKeys {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  height: 100%;
+  z-index: 1;
+}
+
+.whiteKey {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 6px 2px 8px;
+  border-radius: 0 0 5px 5px;
+  border: 1px solid #3c3c37;
+  border-top-width: 3px;
+  background: #282825;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, transform 0.08s;
+}
+
+.whiteKey.keyGroupA {
+  border-top-color: var(--bus-a);
+}
+
+.whiteKey.keyGroupB {
+  border-top-color: var(--bus-b);
+}
+
+.whiteKey:hover:not(:disabled) {
+  background: #33332f;
+}
+
+.whiteKey:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.whiteKey.keySelected.keyGroupA {
+  background: var(--bus-a);
+  border-color: var(--bus-a);
+  color: var(--accent-ink);
+}
+
+.whiteKey.keySelected.keyGroupB {
+  background: var(--bus-b);
+  border-color: var(--bus-b);
+  color: #0b1c21;
+}
+
+.blackKeys {
+  position: absolute;
+  inset: 4px 4px auto 4px;
+  height: 56%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.blackKey {
+  position: absolute;
+  top: 0;
+  width: calc((100% / 7) * 0.62);
+  height: 100%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 4px 2px 6px;
+  border-radius: 0 0 5px 5px;
+  border: 1px solid #161614;
+  border-top-width: 3px;
+  background: #141413;
+  color: var(--text-primary);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, transform 0.08s;
+}
+
+.blackKey.keyGroupA {
+  border-top-color: var(--bus-a);
+}
+
+.blackKey.keyGroupB {
+  border-top-color: var(--bus-b);
+}
+
+.blackKey:hover:not(:disabled) {
+  background: #232320;
+}
+
+.blackKey:active:not(:disabled) {
+  transform: translateX(-50%) translateY(1px);
+}
+
+.blackKey.keySelected.keyGroupA {
+  background: var(--bus-a);
+  border-color: #f4c878;
+  color: var(--accent-ink);
+}
+
+.blackKey.keySelected.keyGroupB {
+  background: var(--bus-b);
+  border-color: #9be0ed;
+  color: #0b1c21;
+}
+
+.whiteKey:disabled,
+.blackKey:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.keyNote {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.keySlotNum {
+  font-size: 10px;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+.keyTag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  margin-bottom: auto;
+}
+
+.keyTagStaged {
+  background: rgba(227, 164, 67, 0.25);
+  color: var(--accent);
+}
+
+.keyTagUploaded {
+  background: var(--ok);
+  color: #fff;
+}
+
+.keyTagBoard {
+  background: rgba(93, 183, 201, 0.25);
+  color: var(--bus-b);
+}
+
+.keySelected .keyTag {
+  background: rgba(0, 0, 0, 0.24);
+  color: inherit;
+}
+
+/* ---- Selected Slot & Sample Editor ---- */
+
+.slotHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+}
+
+.slotIdentity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.slotKeyPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.slotKeyPillA {
+  background: var(--bus-a);
+  color: var(--accent-ink);
+}
+
+.slotKeyPillB {
+  background: var(--bus-b);
+  color: #0b1c21;
+}
+
+.slotMetaText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.slotMetaText strong {
+  font-size: 12px;
+}
+
+.slotMetaText span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.slotActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.builtInNotice {
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--bus-a-soft);
+  border: 1px solid var(--bus-a-line);
+  color: var(--text-secondary);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.builtInNotice strong {
+  color: var(--text-primary);
+}
+
+.dropzone {
+  border: 1px dashed var(--line);
+  border-radius: 7px;
+  background: var(--surface-0);
+  padding: 18px 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.dropzoneActive {
+  border-color: var(--accent);
+  background: rgba(227, 164, 67, 0.07);
+}
+
+.dropzoneTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dropzoneHint {
+  font-size: 11px;
+  color: var(--text-muted);
+  max-width: 560px;
+}
+
+.hiddenInput {
+  display: none;
+}
+
+/* ---- Waveform Editor ---- */
+
+.editorWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.editorTopBar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fileSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.fileName {
+  font-size: 12px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileMeta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.editorActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.waveBox {
+  position: relative;
+  height: 136px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #0e0e0d;
+}
+
+.waveCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.waveOverlayInfo {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #000;
+}
+
+.editControlsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.editField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.editFieldHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.editFieldHead span {
+  color: var(--text-muted);
+}
+
+.editFieldHead b {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.editField input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.boardOutputBar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.outputStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.outputStats b {
+  color: var(--text-secondary);
+}
+
+.limitTrack {
+  height: 5px;
+  background: var(--track);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.limitFill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.12s;
+}
+
+.limitFillOver {
+  background: var(--critical);
+}
+
+.uploadBarRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.uploadProgressWrap {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.uploadProgressLabel {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.errorBanner {
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: rgba(208, 59, 59, 0.14);
+  border: 1px solid rgba(208, 59, 59, 0.5);
+  color: #f8b4b4;
+  font-size: 12px;
+}
+
+.okBanner {
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: rgba(47, 122, 69, 0.18);
+  border: 1px solid rgba(47, 122, 69, 0.55);
+  color: #b7ebc6;
+  font-size: 12px;
+}
+
+/* ---- Signal Routing & MCC FX ---- */
+
+.routingGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+}
+
+.busColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 7px;
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.busColumnA {
+  border-top: 2px solid var(--bus-a);
+}
+
+.busColumnB {
+  border-top: 2px solid var(--bus-b);
+}
+
+.busTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.busDesc {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.signalFlow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.signalFlow i {
+  font-style: normal;
+  color: var(--text-muted);
+}
+
+.signalFlow b {
+  color: var(--text-primary);
+}
+
+.flowBypass {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.filterCard {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filterCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+}
+
+.filterTag {
+  color: var(--bus-a);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.panelControlsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.panelCtrlItem {
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.panelCtrlTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.ctrlId {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--bus-a-soft);
+  color: var(--bus-a);
+}
+
+.ctrlInput {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.bypassCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--bus-b-soft);
+  border: 1px solid var(--bus-b-line);
+}
+
+.bypassMark {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 50%;
+  background: rgba(208, 59, 59, 0.18);
+  border: 1px solid rgba(208, 59, 59, 0.55);
+  color: #f48f8f;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.bypassCard strong {
+  display: block;
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.bypassCard p {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.fxList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fxCard {
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fxCardA {
+  border-left: 3px solid var(--bus-a);
+}
+
+.fxCardB {
+  border-left: 3px solid var(--bus-b);
+}
+
+.fxCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fxSlotTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fxSlotName {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.mccBankPill {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  color: var(--text-secondary);
+  border: 1px solid var(--line);
+}
+
+.fxSelectWrap {
+  min-width: 156px;
+}
+
+.fxSelect {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fxSelect:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.fxSummary {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mccModuleBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+}
+
+.mccKnobsRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mccKnobCell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 5px 4px 6px;
+  border-radius: 5px;
+  background: var(--surface-1);
+  border: 1px solid transparent;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.mccKnobCell:hover {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+.mccKnobBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: center;
+}
+
+.mccSlider {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.mccSlider:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.btnDanger {
+  border-color: rgba(208, 59, 59, 0.55);
+  color: #f48f8f;
+}
+
+.btnDanger:hover:not(:disabled) {
+  border-color: var(--critical);
+  background: rgba(208, 59, 59, 0.16);
+}
+
+.mccKnobActive {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.mccKnobNc {
+  opacity: 0.45;
+}
+
+.mccKnobSvg {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+.mccKnobBody {
+  fill: var(--surface-3);
+  stroke: #44443e;
+  stroke-width: 1;
+}
+
+.mccKnobTrack {
+  fill: none;
+  stroke: var(--accent-dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.mccKnobPtr {
+  stroke: var(--text-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.mccKnobName {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.2;
+}
+
+.mccKnobCc {
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.mccKnobDetail {
+  padding: 7px 9px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  border-left: 2px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.mccKnobDetail strong {
+  color: var(--text-primary);
+}
+
+.mccFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+}
+
+.mccBankSwitches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mccFooterLabel {
+  color: var(--text-muted);
+  font-size: 10px;
+  margin-right: 2px;
+}
+
+.bankChip {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.bankChipOn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.mccCcRange {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+}
+
+.mccGuideCard {
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mccGuideCard h5 {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+}
+
+.mccGuideCard ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.mccGuideCard b {
+  color: var(--text-primary);
+}
+
+/* ---- Buttons & Badges ---- */
+
+.btn {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  height: 30px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--text-muted);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btnPrimary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.btnAccent {
+  border-color: var(--accent-dim);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.btnStop {
+  background: var(--critical);
+  border-color: var(--critical);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btnSelected {
+  border-color: var(--text-primary);
+}
+
+.toggleBtn {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 22px;
+  padding: 0 9px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.toggleOn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ---- Side Panel ---- */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 14px 12px;
+  background: var(--surface-1);
+  border-left: 1px solid var(--line);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.brand {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.brand small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+
+.sideGroup {
+  display: grid;
+  gap: 6px;
+}
+
+.sideGroup h4 {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.twoCols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex: 0 0 8px;
+}
+
+.badgeOn .dot {
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+.badgeErr .dot {
+  background: var(--critical);
+}
+
+.statusTable {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.statusTable b {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  border-left: 2px solid var(--line);
+  padding-left: 8px;
+}
+
+.noteError {
+  font-size: 12px;
+  color: #f8b4b4;
+  line-height: 1.45;
+  border-left: 2px solid var(--critical);
+  padding-left: 8px;
+}
+
+.logBox {
+  flex: 1 1 auto;
+  min-height: 70px;
+  overflow-y: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.logLine {
+  word-break: break-word;
+}
+
+.logTx {
+  color: var(--accent);
+}
+
+.logErr {
+  color: #f48f8f;
+}
+
+/* ---- Gate Overlay ---- */
+
+.gate {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 18, 17, 0.88);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 20;
+}
+
+.gateBox {
+  width: min(380px, 100%);
+  padding: 20px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gateButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ---- Responsive / Narrow Layout ---- */
+
+.narrow .app {
+  grid-template-columns: 1fr;
+}
+
+.narrow .mobileBar {
+  display: flex;
+}
+
+.narrow .side {
+  display: none;
+}
+
+.narrow.sideOpen .side {
+  display: flex;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(300px, 88%);
+  z-index: 30;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.65);
+}
+
+.scrim {
+  display: none;
+}
+
+.narrow.sideOpen .scrim {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 25;
+}
+
+.narrow .routingGrid {
+  grid-template-columns: 1fr;
+}
+
+.narrow .groupHeaders {
+  grid-template-columns: 1fr;
+}
+
+.narrow .editControlsGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+  .scrollArea {
+    padding: 10px;
+  }
+
+  .editControlsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .panelControlsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .mccKnobsRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .keyboard {
+    height: 132px;
+  }
+}

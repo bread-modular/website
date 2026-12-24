@@ -233,6 +233,58 @@
   margin-top: 6px;
 }
 
+.downloads {
+  margin-bottom: 56px;
+  max-width: 720px;
+}
+
+.downloads h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.downloadsHint {
+  margin-top: 8px;
+  color: var(--ink-soft);
+}
+
+.downloadList {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.downloadCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-soft);
+}
+
+.downloadMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.downloadMeta p {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.downloadMeta small {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+
 @media (max-width: 600px) {
   .appTitle small {
     display: none;
