@@ -111,6 +111,19 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+.eurorackGuide {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--neutral-600);
+}
+
+.eurorackGuide a {
+  color: #000;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .markdownWrapper {
   border-top: 1px solid #eee;
   max-width: 700px;

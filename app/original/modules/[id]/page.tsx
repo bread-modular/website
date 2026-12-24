@@ -68,6 +68,10 @@ export default async function ModulePage({ params }: {params: Promise<{ id: stri
             <Link href="/docs/getting-started/build-it-yourself" className={styles.buildButton}>
               BUILD IT YOURSELF
             </Link>
+            <p className={styles.eurorackGuide}>
+              Building our newer Eurorack modules? Follow the{' '}
+              <Link href="/blog/diy-assembly-guide">Eurorack DIY assembly guide →</Link>
+            </p>
           </div>
         </div>
         <ModuleImage

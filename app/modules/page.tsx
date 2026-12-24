@@ -39,7 +39,7 @@ export default function Modules() {
       <div className={ui.container}>
         <header className={`${ui.pageHead} ${styles.head}`}>
           <h1>Modules.</h1>
-          <p>Turn them around in 3D, buy one, or download the files and build it yourself.</p>
+          <p>Turn them around in 3D, buy one, or download the files and <Link href="/blog/diy-assembly-guide" className={ui.textLink}>build it yourself</Link>.</p>
         </header>
 
         <ProductCards preload />

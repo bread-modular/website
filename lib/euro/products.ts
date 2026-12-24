@@ -19,6 +19,18 @@ export interface ProductDownload extends ProductFile {
   description: string;
 }
 
+export interface DiyPartLink {
+  label: string;
+  href: string;
+}
+
+export interface DiyPart {
+  name: string;
+  qty: string;
+  note?: string;
+  links?: DiyPartLink[];
+}
+
 export interface Product {
   slug: ProductSlug;
   name: string;
@@ -34,6 +46,8 @@ export interface Product {
   downloads: ProductDownload[];
   parts: { name: string; files: ProductFile[] }[];   // single CAD files of the printed parts
   downloadNote: string;
+  diyParts: DiyPart[];         // through-hole and mechanical parts to source yourself
+  diyNote?: string;
 }
 
 export const PRODUCTS: Product[] = [
@@ -100,6 +114,46 @@ export const PRODUCTS: Product[] = [
       },
     ],
     downloadNote: 'Review the manufacturing files before you order boards. Licences are inside each zip.',
+    diyParts: [
+      {
+        name: '2×8 (16-pin) shrouded box header',
+        qty: '1',
+        note: 'J7, 2.54 mm pitch vertical Eurorack power header.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-2x8-pin-box-header-2.54mm.html' },
+        ],
+      },
+      {
+        name: '3D-printed L-brackets',
+        qty: '2',
+        note: 'Print two of usb-power-bracket.stl above. The bracket web must measure 2.40 mm or less to clear L1.',
+      },
+      {
+        name: 'M3×8 mm pan or button-head screws',
+        qty: '2',
+        note: 'Fasten the front panel to the brackets.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-M3x8-button-head-screw.html' },
+        ],
+      },
+      {
+        name: 'M3×8 mm 90° flat-head screws',
+        qty: '2',
+        note: 'Countersunk screws that fasten the board to the brackets.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-M3x8-flat-head-countersunk-screw.html' },
+        ],
+      },
+      {
+        name: 'M3 plain hex nuts',
+        qty: '4',
+        note: 'Standard hex nuts (≤ 5.5 mm across flats, ≤ 2.4 mm thick), no washers.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-M3-hex-nut.html' },
+        ],
+      },
+    ],
+    diyNote: 'D10, C62 and C93 stay empty. You also need either the PCB front panel from usb-power-fab.zip or the 3D-printed front panel (keep it at 1.6 mm thickness).',
   },
   {
     slug: 'multi-mix',
@@ -161,6 +215,75 @@ export const PRODUCTS: Product[] = [
       },
     ],
     downloadNote: 'Review the manufacturing files before you order boards. Licences are inside each zip.',
+    diyParts: [
+      {
+        name: 'PJ301M-12 3.5 mm mono jacks',
+        qty: '12',
+        note: 'Vertical PCB-mount Eurorack jacks (Thonkiconn), with nuts.',
+        links: [
+          { label: 'Thonk UK', href: 'https://www.thonk.co.uk/shop/thonkiconn/' },
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-PJ301M-12.html' },
+        ],
+      },
+      {
+        name: 'RV09 50k linear (B50K) potentiometers',
+        qty: '15',
+        note: 'Vertical PCB-mount pots.',
+        links: [
+          { label: 'Thonk UK', href: 'https://www.thonk.co.uk/shop/ttpots/' },
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-Rv09.html?osf=direct' },
+        ],
+      },
+      {
+        name: 'Knobs for RV09 pots',
+        qty: '15',
+        note: 'Tall trimmer toppers or compatible RV09 shaft knobs.',
+        links: [
+          { label: 'Thonk UK', href: 'https://www.thonk.co.uk/shop/tall-trimmer-toppers/' },
+        ],
+      },
+      {
+        name: '1×12 (12-pin) 2.54 mm male pin headers',
+        qty: '2',
+        note: 'J12 and J13, joining the carrier board to the MCU board (cut from 1×40 strips).',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/item/1005003642908658.html' },
+        ],
+      },
+      {
+        name: '2×5 (10-pin) 2.54 mm male pin headers',
+        qty: '2',
+        note: 'J8 (Eurorack power) and J7 (CLK IN), unshrouded, mounted on the back.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-2x5-pin-header-2.54mm.html' },
+        ],
+      },
+      {
+        name: '2×5 (10-pin) shrouded box header',
+        qty: '1',
+        note: 'J6 (CLK OUT), 2.54 mm pitch, on the back for clock-linking another Multi Mix.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-2x5-pin-box-header-2.54mm.html' },
+        ],
+      },
+      {
+        name: '1×4 (4-pin) 2.54 mm male pin header',
+        qty: '1 (optional)',
+        note: 'J15 (SWD) on the back; normal firmware flashing works over USB-C without it.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/item/1005003642908658.html' },
+        ],
+      },
+      {
+        name: 'M3×10 mm standoffs and M3 screws',
+        qty: '3 standoffs, 6 screws',
+        note: 'Female-to-female hex standoffs to fasten the carrier board to the front panel.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-M3x10-female-standoff.html' },
+        ],
+      },
+    ],
+    diyNote: 'Multi Mix has two PCBs inside multi-mix-fab.zip (carrier + MCU board). Solder the MCU board onto J12/J13, fit all jacks and pots to the panel before soldering, and flash the CH32V307 firmware over USB-C while powered from your rack.',
   },
   {
     slug: 'mcc',
@@ -219,6 +342,67 @@ export const PRODUCTS: Product[] = [
       },
     ],
     downloadNote: 'If you build it yourself, bridge the solder jumpers JP1 and JP2 on their P side: MIDI does nothing while they are open. Review the manufacturing files before you order boards. Licences are inside each zip.',
+    diyParts: [
+      {
+        name: 'PJ301M-12 3.5 mm mono jacks',
+        qty: '6',
+        note: 'J1, J2 and J11–J14, vertical PCB-mount jacks (Thonkiconn), with nuts.',
+        links: [
+          { label: 'Thonk UK', href: 'https://www.thonk.co.uk/shop/thonkiconn/' },
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-PJ301M-12.html' },
+        ],
+      },
+      {
+        name: 'RV09 50k linear (B50K) potentiometers',
+        qty: '4',
+        note: 'RV1–RV4, vertical PCB-mount pots.',
+        links: [
+          { label: 'Thonk UK', href: 'https://www.thonk.co.uk/shop/ttpots/' },
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-Rv09.html?osf=direct' },
+        ],
+      },
+      {
+        name: 'Knobs for RV09 pots',
+        qty: '4',
+        note: 'Tall trimmer toppers or compatible RV09 shaft knobs.',
+        links: [
+          { label: 'Thonk UK', href: 'https://www.thonk.co.uk/shop/tall-trimmer-toppers/' },
+        ],
+      },
+      {
+        name: '6×6×7 mm tactile push button',
+        qty: '1',
+        note: 'SW1 (BANK button). Print the button cap from mechanical/button-cap in the repo if using the 3D-printed panel.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-6x6x7mm-tactile-switch.html' },
+        ],
+      },
+      {
+        name: '3 mm LEDs',
+        qty: '3',
+        note: 'D4–D6, bank A/B/C indicators.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-3mm-led-diode.html' },
+        ],
+      },
+      {
+        name: '2×5 (10-pin) 2.54 mm male pin header',
+        qty: '1',
+        note: 'J3 (Eurorack power) on the back; unshrouded, red stripe goes to the -12V mark.',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/w/wholesale-2x5-pin-header-2.54mm.html' },
+        ],
+      },
+      {
+        name: '1×2 (2-pin) 2.54 mm male pin header',
+        qty: '1',
+        note: 'J4 (UPDI) on the back for flashing firmware (cut from a 1×40 strip).',
+        links: [
+          { label: 'AliExpress', href: 'https://www.aliexpress.com/item/1005003642908658.html' },
+        ],
+      },
+    ],
+    diyNote: 'Fit the jacks, pots, switch and LEDs into the front panel before soldering. Bridge JP1 and JP2 on their P side on the back, and flash the ATtiny1616 firmware over J4 (UPDI) while powered from your rack.',
   },
 ];
 
