@@ -143,6 +143,9 @@ test('Sampler constants enforce 6+6 split routing and compiled UF2 builds match 
   assert.equal(constants.MAX_TOTAL_PCM_BYTES, 6_291_456);
 
   const uf2Checks = [
+    ['public/downloads/16bit-sampler/16bit-sampler-1.7.1-p.uf2', 374272, '069818f86d287d59708a40e9317fe57d288f4a11c4c912f4362a66a764b5f3ff'],
+    ['public/downloads/16bit-sampler/16bit-sampler-1.7.1-d.uf2', 374272, 'a88bfc8e02ae2f72d1832f576aa93856eddae8b91ebb7b1b188f6347ffaf2188'],
+    // Kept for fallback.
     ['public/downloads/16bit-sampler/16bit-sampler-1.7.0-p.uf2', 374784, '4e4a1fcdf78af2c74b1f26e2f0912924829ea9302dc3212f367dc31bbfb20eed'],
     ['public/downloads/16bit-sampler/16bit-sampler-1.7.0-d.uf2', 374272, '715f638d28f4613285b53dcaec74e844ff01a513585c5cdd18db69fcf708cb97'],
   ];
@@ -384,7 +387,7 @@ test('Mocked Web Serial: handshake, split routing info, key triggers, MCC FX & l
   const info = await client.queryBoardInfo();
   assert.equal(info.device, '16bit');
   assert.equal(info.app, 'sampler');
-  assert.equal(info.version, '1.7.0');
+  assert.equal(info.version, '1.7.1');
   assert.equal(info.routing, 'split');
   assert.equal(info.supportsV2, true);
   assert.deepEqual(info.supportedFx, ['noop', 'delay', 'metalverb', 'rumble', 'freqshift']);

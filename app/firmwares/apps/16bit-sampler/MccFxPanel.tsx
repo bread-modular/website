@@ -6,7 +6,7 @@ import {
   FX_OPTIONS,
   FX_SLOTS,
   GROUP_A_PANEL_CONTROLS,
-  LATEST_FIRMWARE_VERSION,
+  FREQSHIFT_MIN_FIRMWARE_VERSION,
   formatFreqShiftTotalHz,
   type FxId,
   type FxKnobSpec,
@@ -135,7 +135,7 @@ export default function MccFxPanel({
               return (
                 <option key={opt} value={opt} disabled={!isSupported}>
                   {FX_DEFINITIONS[opt].title}
-                  {!isSupported ? ` — requires v${LATEST_FIRMWARE_VERSION}` : ''}
+                  {!isSupported ? ` — requires v${FREQSHIFT_MIN_FIRMWARE_VERSION}` : ''}
                 </option>
               );
             })}
