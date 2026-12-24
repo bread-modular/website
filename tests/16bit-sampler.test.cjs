@@ -640,10 +640,10 @@ test('UI components render split 6+6 keyboard, Out 1 filtered / Out 2 unfiltered
   for (let i = 6; i < 12; i++) {
     assert.ok(kbHtml.includes(`data-key-id="${i}" data-group="B"`), `Key ${i} should be Group B`);
   }
-  assert.ok(kbHtml.includes('GROUP A · OUT 1'));
-  assert.ok(kbHtml.includes('GROUP B · OUT 2'));
-  assert.ok(kbHtml.includes('FLASH'));
-  assert.ok(kbHtml.includes('SENT'));
+  assert.ok(kbHtml.includes('C–F, filtered'));
+  assert.ok(kbHtml.includes('F#–B, unfiltered'));
+  assert.ok(kbHtml.includes('>Kick<'));
+  assert.ok(kbHtml.includes('>Sent<'));
 
   const fxHtml = renderToStaticMarkup(
     React.createElement(MccFxPanel, {
@@ -660,17 +660,19 @@ test('UI components render split 6+6 keyboard, Out 1 filtered / Out 2 unfiltered
   );
   // Strictly uses the 3 existing FX slots (FX 1, FX 2, FX 3) — no extra panel or slot
   assert.equal((fxHtml.match(/data-fx-slot="/g) || []).length, 3);
-  assert.ok(fxHtml.includes('OUT 1 (OUT L)'));
-  assert.ok(fxHtml.includes('OUT 2 (OUT R)'));
-  assert.ok(fxHtml.includes('P1–P4 Filter &amp; Drive Bypassed'));
-  assert.ok(fxHtml.includes('MCC BANK A'));
-  assert.ok(fxHtml.includes('MCC BANK B'));
-  assert.ok(fxHtml.includes('MCC BANK C'));
+  // Settings start closed behind each effect's selector
+  assert.equal((fxHtml.match(/aria-expanded="false" aria-controls=/g) || []).length, 3);
+  assert.ok(fxHtml.includes('Out 1 (OUT L)'));
+  assert.ok(fxHtml.includes('Out 2 (OUT R)'));
+  assert.ok(fxHtml.includes('P1–P4 filter and drive are bypassed'));
+  assert.ok(fxHtml.includes('MCC bank A'));
+  assert.ok(fxHtml.includes('MCC bank B'));
+  assert.ok(fxHtml.includes('MCC bank C'));
   assert.ok(fxHtml.includes('CC 20'));
   assert.ok(fxHtml.includes('CC 27'));
   assert.ok(fxHtml.includes('CC 85'));
   assert.ok(fxHtml.includes('Reset FX'));
-  assert.ok(fxHtml.includes('Frequency Shifter (freqshift)'));
+  assert.ok(fxHtml.includes('>Frequency Shifter<'));
   assert.ok(fxHtml.includes('>Shift<'));
   assert.ok(fxHtml.includes('>Fine<'));
   assert.ok(fxHtml.includes('>Wet/Dry<'));
@@ -711,8 +713,7 @@ test('UI components render split 6+6 keyboard, Out 1 filtered / Out 2 unfiltered
       onPreviewToggle: () => {},
     }),
   );
-  assert.ok(edHtml.includes('hat.wav'));
-  assert.ok(edHtml.includes('Preview Edited'));
+  assert.ok(edHtml.includes('▶ Preview'));
   assert.ok(edHtml.includes('Trim Start'));
   assert.ok(edHtml.includes('Trim End'));
   assert.ok(edHtml.includes('Fade In'));
@@ -721,8 +722,8 @@ test('UI components render split 6+6 keyboard, Out 1 filtered / Out 2 unfiltered
 
   // Full SamplerApp shell renders cleanly without crashing on server/initial render
   const appHtml = renderToStaticMarkup(React.createElement(SamplerApp));
-  assert.ok(appHtml.includes('SAMPLES &amp; SPLIT KEYBOARD'));
-  assert.ok(appHtml.includes('SIGNAL ROUTING &amp; MCC FX'));
+  assert.ok(appHtml.includes('12-key split sampler keyboard'));
+  assert.ok(appHtml.includes('>Effects<'));
   assert.ok(appHtml.includes('Connect'));
   assert.ok(appHtml.includes('Demo'));
   assert.ok(appHtml.includes('accept=".wav,audio/wav,audio/x-wav"'));

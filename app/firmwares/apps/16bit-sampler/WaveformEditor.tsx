@@ -26,6 +26,9 @@ export interface WaveformEditorProps {
   isPlaying: boolean;
   playheadFraction: number;
   disabled?: boolean;
+  // While an upload runs, its progress takes the place of the file size
+  progress?: { label: string; percent: number } | null;
+  uploadButton?: React.ReactNode;
   onChangeEdit: (next: SampleEdit) => void;
   onPreviewToggle: () => void;
 }
@@ -52,11 +55,14 @@ export default function WaveformEditor({
   isPlaying,
   playheadFraction,
   disabled = false,
+  progress = null,
+  uploadButton,
   onChangeEdit,
   onPreviewToggle,
 }: WaveformEditorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<DragTarget>(null);
+  const editBeforeDragRef = useRef<SampleEdit | null>(null);
   const [canvasWidth, setCanvasWidth] = useState(640);
 
   const peaks = useMemo(
@@ -223,31 +229,40 @@ export default function WaveformEditor({
     return frac * source.durationSec;
   };
 
+  const trimToPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const time = timeAtPointer(e);
+    const next = dragRef.current === 'start'
+      ? { ...edit, trimStartSec: Math.min(time, edit.trimEndSec - 0.005) }
+      : { ...edit, trimEndSec: Math.max(time, edit.trimStartSec + 0.005) };
+    onChangeEdit(clampEdit(next, source.durationSec));
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (disabled) return;
     const t = timeAtPointer(e);
     const distStart = Math.abs(t - edit.trimStartSec);
     const distEnd = Math.abs(t - edit.trimEndSec);
     dragRef.current = distStart <= distEnd ? 'start' : 'end';
+    editBeforeDragRef.current = null;
     e.currentTarget.setPointerCapture(e.pointerId);
-    if (dragRef.current === 'start') {
-      onChangeEdit(clampEdit({ ...edit, trimStartSec: Math.min(t, edit.trimEndSec - 0.005) }, source.durationSec));
-    } else {
-      onChangeEdit(clampEdit({ ...edit, trimEndSec: Math.max(t, edit.trimStartSec + 0.005) }, source.durationSec));
-    }
+    // A finger may be about to scroll the page: it trims once it moves sideways or lifts
+    if (e.pointerType !== 'touch') trimToPointer(e);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!dragRef.current || disabled) return;
-    const t = timeAtPointer(e);
-    if (dragRef.current === 'start') {
-      onChangeEdit(clampEdit({ ...edit, trimStartSec: Math.min(t, edit.trimEndSec - 0.005) }, source.durationSec));
-    } else {
-      onChangeEdit(clampEdit({ ...edit, trimEndSec: Math.max(t, edit.trimStartSec + 0.005) }, source.durationSec));
-    }
+    editBeforeDragRef.current ??= edit;
+    trimToPointer(e);
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (dragRef.current && !disabled && e.pointerType === 'touch') trimToPointer(e);
+    dragRef.current = null;
+  };
+
+  // The browser took the touch over to scroll: undo what it trimmed on the way
+  const handlePointerCancel = () => {
+    if (dragRef.current && editBeforeDragRef.current) onChangeEdit(editBeforeDragRef.current);
     dragRef.current = null;
   };
 
@@ -262,57 +277,7 @@ export default function WaveformEditor({
   const slotLimitPct = Math.min(100, Math.round((rendered.wavByteLength / maxUploadWavBytes) * 100));
 
   return (
-    <div className={s.editorWrap}>
-      <div className={s.editorTopBar}>
-        <div className={s.fileSummary}>
-          <strong className={s.fileName} title={source.fileName}>{source.fileName}</strong>
-          <span className={s.fileMeta}>
-            Source: {source.originalChannels === 1 ? 'Mono' : `${source.originalChannels}ch → Mono`} · {(source.originalSampleRate / 1000).toFixed(1)} kHz
-            {source.originalSampleRate !== BOARD_SAMPLE_RATE ? ' → 44.1 kHz' : ''} · {source.originalBitsPerSample}-bit {source.originalFormat === 'ieee-float' ? 'float' : 'PCM'} → PCM16
-            {source.strippedChunks.length > 0 ? ` · stripped ${source.strippedChunks.join(', ')}` : ' · clean header'}
-          </span>
-        </div>
-        <div className={s.editorActions}>
-          <button
-            type="button"
-            className={`${s.btn} ${isPlaying ? s.btnStop : s.btnAccent}`}
-            onClick={onPreviewToggle}
-            disabled={disabled}
-            data-testid="preview-btn"
-          >
-            {isPlaying ? '■ Stop Preview' : '▶ Preview Edited'}
-          </button>
-          {!rendered.withinBoardLimit && (
-            <button
-              type="button"
-              className={s.btn}
-              disabled={disabled}
-              onClick={() =>
-                onChangeEdit(
-                  clampEdit(
-                    {
-                      ...edit,
-                      trimEndSec: Math.min(source.durationSec, edit.trimStartSec + maxSlotSec),
-                    },
-                    source.durationSec,
-                  ),
-                )
-              }
-            >
-              Fit to {maxSlotSec.toFixed(1)} s limit
-            </button>
-          )}
-          <button
-            type="button"
-            className={s.btn}
-            disabled={disabled}
-            onClick={() => onChangeEdit(createDefaultEdit(source.durationSec, maxSlotSec))}
-          >
-            Reset
-          </button>
-        </div>
-      </div>
-
+    <>
       <div className={s.waveBox}>
         <canvas
           ref={canvasRef}
@@ -321,24 +286,25 @@ export default function WaveformEditor({
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
+          onPointerCancel={handlePointerCancel}
         />
-        <div className={s.waveOverlayInfo}>
-          <span>Drag on waveform to trim IN / OUT</span>
-          <span>
-            {fmtSec(rendered.appliedTrimStartSec)} – {fmtSec(rendered.appliedTrimEndSec)} ({fmtSec(rendered.trimmedDurationSec)})
-          </span>
-        </div>
+      </div>
+      <div className={s.waveInfo}>
+        <span>Drag the waveform to trim</span>
+        <span>
+          {fmtSec(rendered.appliedTrimStartSec)} – {fmtSec(rendered.appliedTrimEndSec)} ({fmtSec(rendered.trimmedDurationSec)})
+        </span>
       </div>
 
-      <div className={s.editControlsGrid}>
-        <label className={s.editField}>
-          <div className={s.editFieldHead}>
+      <div className={s.editControls}>
+        <label>
+          <span className={s.fieldHead}>
             <span>Trim Start</span>
             <b>{startMs} ms</b>
-          </div>
+          </span>
           <input
             type="range"
+            className={s.slider}
             min={0}
             max={Math.max(1, endMs - 5)}
             step={1}
@@ -352,13 +318,14 @@ export default function WaveformEditor({
           />
         </label>
 
-        <label className={s.editField}>
-          <div className={s.editFieldHead}>
+        <label>
+          <span className={s.fieldHead}>
             <span>Trim End</span>
             <b>{endMs} ms</b>
-          </div>
+          </span>
           <input
             type="range"
+            className={s.slider}
             min={Math.min(maxMs, startMs + 5)}
             max={Math.max(1, maxMs)}
             step={1}
@@ -372,13 +339,14 @@ export default function WaveformEditor({
           />
         </label>
 
-        <label className={s.editField}>
-          <div className={s.editFieldHead}>
+        <label>
+          <span className={s.fieldHead}>
             <span>Fade In</span>
             <b>{fadeInMs} ms</b>
-          </div>
+          </span>
           <input
             type="range"
+            className={s.slider}
             min={0}
             max={maxFadeMs}
             step={1}
@@ -392,13 +360,14 @@ export default function WaveformEditor({
           />
         </label>
 
-        <label className={s.editField}>
-          <div className={s.editFieldHead}>
+        <label>
+          <span className={s.fieldHead}>
             <span>Fade Out</span>
             <b>{fadeOutMs} ms</b>
-          </div>
+          </span>
           <input
             type="range"
+            className={s.slider}
             min={0}
             max={maxFadeMs}
             step={1}
@@ -413,22 +382,78 @@ export default function WaveformEditor({
         </label>
       </div>
 
-      <div className={s.boardOutputBar}>
-        <div className={s.outputStats}>
-          <span>Rendered board WAV: <b>44.1 kHz · 16-bit Mono PCM</b></span>
-          <span>Slot size: <b>{fmtBytes(rendered.wavByteLength)}</b> / {fmtBytes(maxUploadWavBytes)} ({slotLimitPct}%)</span>
-          <span>Board total after upload: <b>{fmtBytes(rendered.projectedTotalPcmBytes)}</b> / {fmtBytes(rendered.maxTotalPcmBytes)}</span>
+      {rendered.limitError && (
+        <p className={s.error} role="alert">{rendered.limitError}</p>
+      )}
+
+      <div className={s.uploadRow}>
+        <div className={s.actions}>
+          <button
+            type="button"
+            className={`${s.btn} ${isPlaying ? s.btnStop : ''}`}
+            onClick={onPreviewToggle}
+            disabled={disabled}
+            data-testid="preview-btn"
+          >
+            {isPlaying ? '■ Stop preview' : '▶ Preview'}
+          </button>
+          <button
+            type="button"
+            className={s.btn}
+            disabled={disabled}
+            onClick={() => onChangeEdit(createDefaultEdit(source.durationSec, maxSlotSec))}
+          >
+            Reset edits
+          </button>
+          {!rendered.withinBoardLimit && (
+            <button
+              type="button"
+              className={s.btn}
+              disabled={disabled}
+              onClick={() =>
+                onChangeEdit(
+                  clampEdit(
+                    { ...edit, trimEndSec: Math.min(source.durationSec, edit.trimStartSec + maxSlotSec) },
+                    source.durationSec,
+                  ),
+                )
+              }
+            >
+              Fit to {maxSlotSec.toFixed(1)} s limit
+            </button>
+          )}
         </div>
-        <div className={s.limitTrack} aria-hidden="true">
-          <div
-            className={`${s.limitFill} ${rendered.withinBoardLimit ? '' : s.limitFillOver}`}
-            style={{ width: `${slotLimitPct}%` }}
-          />
+        <div className={s.uploadInfo} role={progress ? 'status' : undefined}>
+          <span>
+            {progress
+              ? progress.label
+              : `${fmtBytes(rendered.wavByteLength)} of ${fmtBytes(maxUploadWavBytes)} per key`}
+          </span>
+          <div className={s.limitTrack} aria-hidden="true">
+            <div
+              className={`${s.limitFill} ${rendered.withinBoardLimit ? '' : s.limitFillOver}`}
+              style={{ width: `${progress ? progress.percent : slotLimitPct}%` }}
+            />
+          </div>
         </div>
-        {rendered.limitError && (
-          <p className={s.errorBanner} role="alert">{rendered.limitError}</p>
-        )}
+        {uploadButton}
       </div>
-    </div>
+
+      <details className={s.more}>
+        <summary className={s.chevron}>File details</summary>
+        <ul className={s.moreBody}>
+          <li>
+            Source: {source.originalChannels === 1 ? 'mono' : `${source.originalChannels} channels, mixed to mono`},{' '}
+            {(source.originalSampleRate / 1000).toFixed(1)} kHz, {source.originalBitsPerSample}-bit{' '}
+            {source.originalFormat === 'ieee-float' ? 'float' : 'PCM'}
+            {source.strippedChunks.length > 0 ? `. Removed metadata: ${source.strippedChunks.join(', ')}` : ', no metadata'}
+          </li>
+          <li>Sent to the board: 44.1 kHz · 16-bit Mono PCM WAV, only the trimmed and faded part, checked with CRC32</li>
+          <li>
+            Board total after upload: {fmtBytes(rendered.projectedTotalPcmBytes)} of {fmtBytes(rendered.maxTotalPcmBytes)}
+          </li>
+        </ul>
+      </details>
+    </>
   );
 }

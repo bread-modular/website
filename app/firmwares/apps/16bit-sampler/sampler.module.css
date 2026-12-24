@@ -1,5 +1,9 @@
-/* Eurorack 16bit Sampler settings page, matching the Bread Modular firmware family
-   (32bit Master, Multi-Mix, Audio Lab) design tokens and responsive shell. */
+/* Eurorack 16bit Sampler settings page, in the Bread Modular firmware family's
+   colours (32bit Master, Multi-Mix, Audio Lab).
+
+   It takes its natural height: the page (or the fullscreen box) is the only
+   scroller, so nothing in here may clip or scroll a whole section. Its layout
+   follows its own width (container queries), not the window's. */
 
 .root {
   --surface-0: #121211;
@@ -7,31 +11,27 @@
   --surface-2: #232321;
   --surface-3: #2c2c29;
   --line: #34342f;
+  --line-strong: #4a4a43;
   --text-primary: #f0efec;
   --text-secondary: #c3c2b7;
-  --text-muted: #8f8e85;
-  --track: #2e2e2b;
+  --text-muted: #9c9b91;
+  --track: #3a3a35;
   --accent: #e3a443;
   --accent-dim: #8a6a35;
   --accent-ink: #1a1408;
   --bus-a: #e3a443;
-  --bus-a-soft: rgba(227, 164, 67, 0.14);
-  --bus-a-line: rgba(227, 164, 67, 0.42);
   --bus-b: #5db7c9;
-  --bus-b-soft: rgba(93, 183, 201, 0.14);
-  --bus-b-line: rgba(93, 183, 201, 0.42);
-  --ok: #2f7a45;
-  --warning: #fab219;
+  --bus-b-ink: #0b1c21;
   --critical: #d03b3b;
-  --side-w: 256px;
+  --critical-text: #f8b4b4;
+  --gap: 16px;
 
+  container: sampler / inline-size;
   color-scheme: dark;
-  height: 100%;
+  min-height: 100%;
   background: var(--surface-0);
   color: var(--text-primary);
-  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  overflow: hidden;
-  position: relative;
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 .root *,
@@ -40,17 +40,24 @@
   box-sizing: border-box;
 }
 
-.root button,
-.root input,
-.root select {
+/* :where keeps these resets weaker than the classes below */
+:where(.root) :where(button, input, select) {
   font: inherit;
   color: inherit;
 }
 
-.root h4,
-.root h5,
-.root p {
+:where(.root) :where(h2, h3, p, ul, dl, dd) {
   margin: 0;
+  padding: 0;
+}
+
+.root :is(button, input, select, summary):focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.root [hidden] {
+  display: none;
 }
 
 .srOnly {
@@ -65,95 +72,194 @@
   border: 0;
 }
 
-.app {
-  height: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--side-w);
-}
-
-.main {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.scrollArea {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 12px 14px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* Mobile top bar (shown only in narrow mode) */
-.mobileBar {
+.hiddenInput {
   display: none;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--surface-1);
-  border-bottom: 1px solid var(--line);
-  flex: 0 0 auto;
 }
 
-.mobileBrand {
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-}
+/* ---- Top bar: connection and memory ---- */
 
-/* ---- Panels ---- */
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.panelHead {
+.bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
+  gap: 8px 16px;
+  min-height: 52px;
+  padding: 10px var(--gap);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--line);
 }
 
-.panelName {
+.brand {
+  font-size: 14px;
   font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
-.panelSub {
-  color: var(--text-muted);
-  font-size: 11px;
-  min-width: 0;
+.status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-secondary);
 }
 
-.spacer {
-  flex: 1;
+.dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
 }
 
-.panelBody {
-  padding: 12px;
+.statusOn .dot {
+  background: var(--accent);
+}
+
+.statusErr .dot {
+  background: var(--critical);
+}
+
+.barActions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.moduleInfo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 16px 32px;
+  padding: 16px var(--gap);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.moduleFacts {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 12px;
 }
 
-/* ---- Split Keyboard ---- */
+.factTable {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 16px;
+  color: var(--text-muted);
+}
+
+.factTable dd {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.factTable .limitTrack {
+  grid-column: 1 / -1;
+}
+
+/* Only on demand, and at its end the page scrolls on */
+.logBox {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--surface-0);
+  font: 11px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.logTx {
+  color: var(--accent);
+}
+
+.logErr {
+  color: var(--critical-text);
+}
+
+/* ---- Sections ---- */
+
+.stage {
+  position: relative;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 18px var(--gap) 20px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.sectionNote {
+  flex: 1 1 0;
+  margin: 0 8px;
+  font-size: 12px;
+}
+
+.note {
+  color: var(--text-secondary);
+}
+
+.error {
+  color: var(--critical-text);
+}
+
+.barNote {
+  padding: 10px var(--gap);
+  border-bottom: 1px solid var(--line);
+}
+
+/* ---- Outputs: the same two labels over the keys and over the effects ---- */
+
+.out {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.out b {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.outA b {
+  color: var(--bus-a);
+}
+
+.outB b {
+  color: var(--bus-b);
+}
+
+/* ---- Split keyboard ---- */
 
 .kbWrap {
   display: flex;
@@ -161,159 +267,50 @@
   gap: 8px;
 }
 
-.groupHeaders {
+/* Out 2 starts at the left edge of F# */
+.kbOuts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.groupHeader {
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.groupHeaderA {
-  background: var(--bus-a-soft);
-  border-color: var(--bus-a-line);
-}
-
-.groupHeaderB {
-  background: var(--bus-b-soft);
-  border-color: var(--bus-b-line);
-}
-
-.groupHeaderTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.groupBadgeA,
-.groupBadgeB {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 3px;
-}
-
-.groupBadgeA {
-  background: var(--bus-a);
-  color: var(--accent-ink);
-}
-
-.groupBadgeB {
-  background: var(--bus-b);
-  color: #0b1c21;
-}
-
-.groupKeys {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.groupSub {
-  font-size: 11px;
-  color: var(--text-secondary);
+  grid-template-columns: 52.7fr 47.3fr;
 }
 
 .keyboard {
   position: relative;
-  width: 100%;
-  height: 152px;
+  height: 156px;
   user-select: none;
-  border-radius: 7px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--surface-0);
-  padding: 4px;
-}
-
-.groupSplitBackdrop {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 57.14% 42.86%;
-  pointer-events: none;
-}
-
-.splitZoneA {
-  background: linear-gradient(180deg, rgba(227, 164, 67, 0.12), rgba(227, 164, 67, 0.03));
-  border-right: 2px dashed var(--bus-a-line);
-}
-
-.splitZoneB {
-  background: linear-gradient(180deg, rgba(93, 183, 201, 0.12), rgba(93, 183, 201, 0.03));
 }
 
 .whiteKeys {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 3px;
+  gap: 4px;
   height: 100%;
-  z-index: 1;
 }
 
-.whiteKey {
-  position: relative;
+.whiteKey,
+.blackKey {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 2px;
-  padding: 6px 2px 8px;
-  border-radius: 0 0 5px 5px;
-  border: 1px solid #3c3c37;
-  border-top-width: 3px;
-  background: #282825;
+  gap: 5px;
+  border: 0;
+  border-top: 3px solid var(--key-bus);
+  border-radius: 0 0 6px 6px;
   color: var(--text-primary);
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, transform 0.08s;
+  touch-action: manipulation;
 }
 
-.whiteKey.keyGroupA {
-  border-top-color: var(--bus-a);
-}
-
-.whiteKey.keyGroupB {
-  border-top-color: var(--bus-b);
-}
-
-.whiteKey:hover:not(:disabled) {
-  background: #33332f;
-}
-
-.whiteKey:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.whiteKey.keySelected.keyGroupA {
-  background: var(--bus-a);
-  border-color: var(--bus-a);
-  color: var(--accent-ink);
-}
-
-.whiteKey.keySelected.keyGroupB {
-  background: var(--bus-b);
-  border-color: var(--bus-b);
-  color: #0b1c21;
+.whiteKey {
+  padding: 6px 2px 11px;
+  background: #3a3a36;
 }
 
 .blackKeys {
   position: absolute;
-  inset: 4px 4px auto 4px;
-  height: 56%;
+  inset: 0 0 auto;
+  height: 58%;
   pointer-events: none;
-  z-index: 2;
 }
 
 .blackKey {
@@ -321,192 +318,149 @@
   top: 0;
   width: calc((100% / 7) * 0.62);
   height: 100%;
+  padding: 4px 2px 9px;
   transform: translateX(-50%);
   pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  padding: 4px 2px 6px;
-  border-radius: 0 0 5px 5px;
-  border: 1px solid #161614;
-  border-top-width: 3px;
-  background: #141413;
-  color: var(--text-primary);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
-  cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, transform 0.08s;
+  background: #0c0c0b;
+  box-shadow: 0 0 0 3px var(--surface-0);
 }
 
-.blackKey.keyGroupA {
-  border-top-color: var(--bus-a);
+.keyGroupA {
+  --key-bus: var(--bus-a);
+  --key-ink: var(--accent-ink);
 }
 
-.blackKey.keyGroupB {
-  border-top-color: var(--bus-b);
+.keyGroupB {
+  --key-bus: var(--bus-b);
+  --key-ink: var(--bus-b-ink);
+}
+
+.whiteKey:hover:not(:disabled) {
+  background: #474742;
 }
 
 .blackKey:hover:not(:disabled) {
   background: #232320;
 }
 
-.blackKey:active:not(:disabled) {
-  transform: translateX(-50%) translateY(1px);
-}
-
-.blackKey.keySelected.keyGroupA {
-  background: var(--bus-a);
-  border-color: #f4c878;
-  color: var(--accent-ink);
-}
-
-.blackKey.keySelected.keyGroupB {
-  background: var(--bus-b);
-  border-color: #9be0ed;
-  color: #0b1c21;
+.whiteKey.keySelected,
+.blackKey.keySelected,
+.keySelected:hover:not(:disabled) {
+  background: var(--key-bus);
+  color: var(--key-ink);
 }
 
 .whiteKey:disabled,
 .blackKey:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: default;
 }
 
 .keyNote {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 650;
   line-height: 1;
 }
 
-.keySlotNum {
-  font-size: 10px;
-  opacity: 0.65;
-  font-variant-numeric: tabular-nums;
-}
-
 .keyTag {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.14);
-  margin-bottom: auto;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
 }
 
 .keyTagStaged {
-  background: rgba(227, 164, 67, 0.25);
   color: var(--accent);
 }
 
-.keyTagUploaded {
-  background: var(--ok);
-  color: #fff;
-}
-
-.keyTagBoard {
-  background: rgba(93, 183, 201, 0.25);
-  color: var(--bus-b);
-}
-
 .keySelected .keyTag {
-  background: rgba(0, 0, 0, 0.24);
   color: inherit;
 }
 
-/* ---- Selected Slot & Sample Editor ---- */
+/* ---- Selected key ---- */
 
-.slotHeader {
+.task {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 9px 11px;
-  border-radius: 6px;
-  background: var(--surface-0);
-  border: 1px solid var(--line);
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--surface-1);
 }
 
-.slotIdentity {
+.taskHead {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
+  gap: 10px 12px;
 }
 
-.slotKeyPill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 24px;
+.keyPill {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 40px;
+  height: 36px;
   padding: 0 8px;
-  border-radius: 4px;
+  border-radius: 6px;
+  font-size: 15px;
   font-weight: 700;
-  font-size: 13px;
 }
 
-.slotKeyPillA {
+.keyPillA {
   background: var(--bus-a);
   color: var(--accent-ink);
 }
 
-.slotKeyPillB {
+.keyPillB {
   background: var(--bus-b);
-  color: #0b1c21;
+  color: var(--bus-b-ink);
 }
 
-.slotMetaText {
+.taskTitle {
+  flex: 1 1 180px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
 }
 
-.slotMetaText strong {
+.taskTitle strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.taskTitle span {
   font-size: 12px;
-}
-
-.slotMetaText span {
-  font-size: 11px;
   color: var(--text-muted);
 }
 
-.slotActions {
+.actions {
   display: flex;
   align-items: center;
-  gap: 6px;
   flex-wrap: wrap;
-}
-
-.builtInNotice {
-  padding: 12px 14px;
-  border-radius: 6px;
-  background: var(--bus-a-soft);
-  border: 1px solid var(--bus-a-line);
-  color: var(--text-secondary);
-  font-size: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.builtInNotice strong {
-  color: var(--text-primary);
-}
-
-.dropzone {
-  border: 1px dashed var(--line);
-  border-radius: 7px;
-  background: var(--surface-0);
-  padding: 18px 14px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 8px;
-  transition: border-color 0.15s, background 0.15s;
+}
+
+/* The key's one job: load a sample. C has the same box, so the page below
+   stays put when it is picked. */
+.dropzone,
+.builtIn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+  color: var(--text-secondary);
+}
+
+.builtIn {
+  border: 0;
+  background: var(--surface-2);
 }
 
 .dropzoneActive {
@@ -514,163 +468,103 @@
   background: rgba(227, 164, 67, 0.07);
 }
 
-.dropzoneTitle {
-  font-size: 13px;
+.dropzone p {
+  flex: 1 1 240px;
+}
+
+.dropzone strong {
+  display: block;
   font-weight: 600;
   color: var(--text-primary);
 }
 
-.dropzoneHint {
-  font-size: 11px;
-  color: var(--text-muted);
-  max-width: 560px;
-}
-
-.hiddenInput {
-  display: none;
-}
-
-/* ---- Waveform Editor ---- */
-
-.editorWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--surface-0);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-}
-
-.editorTopBar {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.fileSummary {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1 1 220px;
-}
-
-.fileName {
-  font-size: 12px;
-  color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fileMeta {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.editorActions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
+/* ---- Waveform editor ---- */
 
 .waveBox {
-  position: relative;
   height: 136px;
-  border: 1px solid var(--line);
   border-radius: 6px;
   overflow: hidden;
   background: #0e0e0d;
 }
 
+/* Sideways drags trim, up and down still scrolls the page */
 .waveCanvas {
   display: block;
   width: 100%;
   height: 100%;
   cursor: ew-resize;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
-.waveOverlayInfo {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 5px;
+.waveInfo {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 10px;
-  color: var(--text-secondary);
-  pointer-events: none;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 3px #000;
 }
 
-.editControlsGrid {
+.editControls {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px 12px;
+  gap: 12px 20px;
 }
 
-.editField {
+.fieldHead {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.editFieldHead {
-  display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 6px;
-  font-size: 11px;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
-.editFieldHead span {
-  color: var(--text-muted);
-}
-
-.editFieldHead b {
+.fieldHead b {
+  font-weight: 600;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.editField input[type='range'] {
+.slider {
+  display: block;
   width: 100%;
+  height: 24px;
+  margin: 0;
   accent-color: var(--accent);
   cursor: pointer;
 }
 
-.boardOutputBar {
+.slider:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.uploadRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.uploadInfo {
+  flex: 1 1 220px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-}
-
-.outputStats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 11px;
-  color: var(--text-muted);
+  font-size: 12px;
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
-.outputStats b {
-  color: var(--text-secondary);
-}
-
 .limitTrack {
-  height: 5px;
-  background: var(--track);
-  border-radius: 3px;
+  height: 4px;
   overflow: hidden;
+  border-radius: 2px;
+  background: var(--track);
 }
 
 .limitFill {
@@ -683,281 +577,67 @@
   background: var(--critical);
 }
 
-.uploadBarRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
+/* ---- Effects ---- */
 
-.uploadProgressWrap {
-  flex: 1 1 200px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.uploadProgressLabel {
-  font-size: 11px;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.errorBanner {
-  padding: 8px 10px;
-  border-radius: 5px;
-  background: rgba(208, 59, 59, 0.14);
-  border: 1px solid rgba(208, 59, 59, 0.5);
-  color: #f8b4b4;
-  font-size: 12px;
-}
-
-.okBanner {
-  padding: 8px 10px;
-  border-radius: 5px;
-  background: rgba(47, 122, 69, 0.18);
-  border: 1px solid rgba(47, 122, 69, 0.55);
-  color: #b7ebc6;
-  font-size: 12px;
-}
-
-/* ---- Signal Routing & MCC FX ---- */
-
-.routingGrid {
+.outs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  padding: 12px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 20px 12px;
 }
 
-.busColumn {
+.outGroup {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px;
-  border-radius: 7px;
-  background: var(--surface-0);
-  border: 1px solid var(--line);
+  gap: 8px;
   min-width: 0;
 }
 
-.busColumnA {
-  border-top: 2px solid var(--bus-a);
-}
-
-.busColumnB {
-  border-top: 2px solid var(--bus-b);
-}
-
-.busTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.busDesc {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.signalFlow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 6px 8px;
-  border-radius: 5px;
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.signalFlow i {
-  font-style: normal;
-  color: var(--text-muted);
-}
-
-.signalFlow b {
-  color: var(--text-primary);
-}
-
-.flowBypass {
-  color: var(--text-muted);
-  text-decoration: line-through;
-}
-
-.filterCard {
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.filterCardHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  color: var(--text-muted);
-}
-
-.filterTag {
-  color: var(--bus-a);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: none;
-}
-
-.panelControlsGrid {
+.fxRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  align-items: start;
+  gap: 12px;
 }
 
-.panelCtrlItem {
-  padding: 6px 8px;
-  border-radius: 5px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.panelCtrlTop {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.ctrlId {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: var(--bus-a-soft);
-  color: var(--bus-a);
-}
-
-.ctrlInput {
-  font-size: 10px;
-  color: var(--text-muted);
-}
-
-.bypassCard {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: var(--bus-b-soft);
-  border: 1px solid var(--bus-b-line);
-}
-
-.bypassMark {
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  border-radius: 50%;
-  background: rgba(208, 59, 59, 0.18);
-  border: 1px solid rgba(208, 59, 59, 0.55);
-  color: #f48f8f;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 14px;
-}
-
-.bypassCard strong {
-  display: block;
-  font-size: 12px;
-  color: var(--text-primary);
-}
-
-.bypassCard p {
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.fxList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.outGroupB .fxRow {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .fxCard {
-  padding: 10px;
-  border-radius: 6px;
-  background: var(--surface-1);
-  border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--surface-1);
 }
 
-.fxCardA {
-  border-left: 3px solid var(--bus-a);
-}
-
-.fxCardB {
-  border-left: 3px solid var(--bus-b);
-}
-
-.fxCardHead {
+.fxLabel {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
-}
-
-.fxSlotTitle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.fxSlotName {
-  font-weight: 700;
+  margin-bottom: 6px;
   font-size: 12px;
-  letter-spacing: 0.08em;
+  color: var(--text-muted);
 }
 
-.mccBankPill {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: var(--surface-3);
-  color: var(--text-secondary);
-  border: 1px solid var(--line);
-}
-
-.fxSelectWrap {
-  min-width: 156px;
+.fxLabel b {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary);
 }
 
 .fxSelect {
   width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 5px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-3);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -966,243 +646,167 @@
   cursor: default;
 }
 
-.fxSummary {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.mccModuleBox {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 6px;
-  background: var(--surface-0);
-  border: 1px solid var(--line);
-}
-
-.mccKnobsRow {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.mccKnobCell {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  padding: 5px 4px 6px;
-  border-radius: 5px;
-  background: var(--surface-1);
-  border: 1px solid transparent;
-  transition: border-color 0.12s, background 0.12s;
-}
-
-.mccKnobCell:hover {
-  border-color: var(--line);
-  background: var(--surface-2);
-}
-
-.mccKnobBtn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  text-align: center;
-}
-
-.mccSlider {
-  width: 100%;
-  margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.mccSlider:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.btnDanger {
-  border-color: rgba(208, 59, 59, 0.55);
-  color: #f48f8f;
-}
-
-.btnDanger:hover:not(:disabled) {
-  border-color: var(--critical);
-  background: rgba(208, 59, 59, 0.16);
-}
-
-.mccKnobActive {
-  border-color: var(--accent);
-  background: var(--surface-2);
-}
-
-.mccKnobNc {
-  opacity: 0.45;
-}
-
-.mccKnobSvg {
-  width: 30px;
-  height: 30px;
-  display: block;
-}
-
-.mccKnobBody {
-  fill: var(--surface-3);
-  stroke: #44443e;
-  stroke-width: 1;
-}
-
-.mccKnobTrack {
-  fill: none;
-  stroke: var(--accent-dim);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.mccKnobPtr {
-  stroke: var(--text-primary);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.mccKnobName {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  line-height: 1.2;
-}
-
-.mccKnobVal {
-  font-size: 10px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-  line-height: 1.1;
-}
-
-.mccKnobCc {
-  font-size: 9px;
-  font-variant-numeric: tabular-nums;
-  color: var(--accent);
-}
-
-.mccKnobDetail {
-  padding: 7px 9px;
-  border-radius: 5px;
-  background: var(--surface-2);
-  border-left: 2px solid var(--accent);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.mccKnobDetail strong {
-  color: var(--text-primary);
-}
-
-.mccFooter {
+.fxToggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-  font-size: 11px;
-}
-
-.mccBankSwitches {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.mccFooterLabel {
-  color: var(--text-muted);
-  font-size: 10px;
-  margin-right: 2px;
-}
-
-.bankChip {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 3px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.bankChipOn {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-.mccCcRange {
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-  font-size: 10px;
-}
-
-.mccGuideCard {
-  padding: 10px;
-  border-radius: 6px;
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.mccGuideCard h5 {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  color: var(--text-muted);
-}
-
-.mccGuideCard ul {
-  margin: 0;
-  padding-left: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 11px;
+  gap: 12px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
 }
 
-.mccGuideCard b {
+.fxToggle:hover {
   color: var(--text-primary);
 }
 
-/* ---- Buttons & Badges ---- */
+.fxValues {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fxIdle {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.chevron::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 9px 2px 2px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.12s;
+}
+
+[aria-expanded='true'] > .chevron::before,
+[open] > .chevron::before {
+  transform: rotate(45deg);
+}
+
+.fxSettings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.paramName {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  text-align: left;
+  text-decoration: underline dotted var(--text-muted);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.paramName:hover {
+  color: var(--text-primary);
+}
+
+.paramCc {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.paramHelp,
+.fxSummary {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.fxTotal {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Reference, closed until asked for ---- */
+
+.more summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--text-secondary);
+  list-style: none;
+  cursor: pointer;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary:hover {
+  color: var(--text-primary);
+}
+
+.moreBody {
+  padding-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.moreBody b {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.moreBody ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.moreCols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 28px;
+}
+
+.moreCols h3 {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.moreCols p {
+  margin-bottom: 8px;
+}
+
+/* ---- Buttons ---- */
 
 .btn {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  height: 30px;
-  padding: 0 10px;
-  cursor: pointer;
-  white-space: nowrap;
-  text-align: center;
-  font-size: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-primary);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .btn:hover:not(:disabled) {
@@ -1210,7 +814,7 @@
 }
 
 .btn:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -1221,195 +825,44 @@
   font-weight: 600;
 }
 
-.btnAccent {
-  border-color: var(--accent-dim);
-  color: var(--accent);
-  font-weight: 600;
-}
-
 .btnStop {
   background: var(--critical);
   border-color: var(--critical);
   color: #fff;
-  font-weight: 600;
 }
 
-.btnSelected {
-  border-color: var(--text-primary);
+.btnDanger {
+  color: var(--critical-text);
 }
 
-.toggleBtn {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  height: 22px;
-  padding: 0 9px;
-  cursor: pointer;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.toggleOn {
-  background: var(--accent);
+.btnOn {
   border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-/* ---- Side Panel ---- */
-
-.side {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px 14px 12px;
-  background: var(--surface-1);
-  border-left: 1px solid var(--line);
-  min-height: 0;
-  overflow: hidden;
-}
-
-.brand {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.brand small {
-  display: block;
-  margin-top: 2px;
-  color: var(--text-muted);
-  font-weight: 400;
-  letter-spacing: 0;
-  font-size: 12px;
-}
-
-.sideGroup {
-  display: grid;
-  gap: 6px;
-}
-
-.sideGroup h4 {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.twoCols {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.badge {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  min-width: 0;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-muted);
-  flex: 0 0 8px;
-}
-
-.badgeOn .dot {
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--accent);
-}
-
-.badgeErr .dot {
-  background: var(--critical);
-}
-
-.statusTable {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 10px;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.statusTable b {
-  color: var(--text-primary);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.note {
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.45;
-  border-left: 2px solid var(--line);
-  padding-left: 8px;
-}
-
-.noteError {
-  font-size: 12px;
-  color: #f8b4b4;
-  line-height: 1.45;
-  border-left: 2px solid var(--critical);
-  padding-left: 8px;
-}
-
-.logBox {
-  flex: 1 1 auto;
-  min-height: 70px;
-  overflow-y: auto;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-  font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace;
-  color: var(--text-muted);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.logLine {
-  word-break: break-word;
-}
-
-.logTx {
   color: var(--accent);
 }
 
-.logErr {
-  color: #f48f8f;
-}
-
-/* ---- Gate Overlay ---- */
+/* ---- Not connected ---- */
 
 .gate {
   position: absolute;
   inset: 0;
-  background: rgba(18, 18, 17, 0.88);
-  backdrop-filter: blur(3px);
-  display: grid;
-  place-items: center;
-  padding: 20px;
   z-index: 20;
+  padding: 72px 20px 20px;
+  background: rgba(18, 18, 17, 0.86);
 }
 
+/* The app is taller than the window: the box follows the page */
 .gateBox {
-  width: min(380px, 100%);
-  padding: 20px;
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  position: sticky;
+  top: calc(var(--header-height, 0px) + 20px);
+  width: min(400px, 100%);
+  margin: 0 auto;
+  padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-1);
 }
 
 .gateButtons {
@@ -1419,71 +872,77 @@
   margin-top: 4px;
 }
 
-/* ---- Responsive / Narrow Layout ---- */
+/* ---- Narrower than three effects side by side ---- */
 
-.narrow .app {
-  grid-template-columns: 1fr;
-}
-
-.narrow .mobileBar {
-  display: flex;
-}
-
-.narrow .side {
-  display: none;
-}
-
-.narrow.sideOpen .side {
-  display: flex;
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: min(300px, 88%);
-  z-index: 30;
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.65);
-}
-
-.scrim {
-  display: none;
-}
-
-.narrow.sideOpen .scrim {
-  display: block;
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  z-index: 25;
-}
-
-.narrow .routingGrid {
-  grid-template-columns: 1fr;
-}
-
-.narrow .groupHeaders {
-  grid-template-columns: 1fr;
-}
-
-.narrow .editControlsGrid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (max-width: 640px) {
-  .scrollArea {
-    padding: 10px;
+@container sampler (max-width: 860px) {
+  .outs {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .editControlsGrid {
-    grid-template-columns: 1fr;
+  .moreCols {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .panelControlsGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .mccKnobsRow {
+  .editControls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .keyboard {
-    height: 132px;
+@container sampler (max-width: 560px) {
+  .content {
+    padding: 14px 12px 20px;
+  }
+
+  .bar,
+  .barNote,
+  .moduleInfo {
+    padding-inline: 12px;
+  }
+
+  .moduleInfo,
+  .fxRow,
+  .editControls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The page's title says it already */
+  .brand {
+    display: none;
+  }
+
+  .sectionNote {
+    order: 1;
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .whiteKeys {
+    gap: 3px;
+  }
+
+  .uploadRow .btn,
+  .dropzone .btn {
+    flex: 1 1 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .fxToggle,
+  .fxIdle {
+    min-height: 40px;
+  }
+
+  .fxSelect {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .slider {
+    height: 32px;
+  }
+
+  .more summary {
+    padding: 10px 0;
   }
 }
