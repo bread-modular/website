@@ -2,7 +2,9 @@
 // Aligned 1:1 with finalized firmware contract v3 (modules/16bit/firmware/16bit, VERSION 1.7.0),
 // preserving full compatibility with v1.6.0 and legacy boards.
 
-export const LATEST_FIRMWARE_VERSION = '1.7.0';
+export const LATEST_FIRMWARE_VERSION = '1.7.1';
+// First release with the Frequency Shifter; older boards need at least this version.
+export const FREQSHIFT_MIN_FIRMWARE_VERSION = '1.7.0';
 
 export const BOARD_SAMPLE_RATE = 44100;
 export const BOARD_CHANNELS = 1;

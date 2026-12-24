@@ -7,6 +7,7 @@ import {
   BOARD_BITS_PER_SAMPLE,
   BOARD_CHANNELS,
   BOARD_SAMPLE_RATE,
+  FREQSHIFT_MIN_FIRMWARE_VERSION,
   FX_OPTIONS,
   FX_SLOTS,
   LATEST_FIRMWARE_VERSION,
@@ -562,7 +563,7 @@ export class SamplerSerialClient {
     };
     if (result[slot] !== fx) {
       throw new Error(
-        `Board rejected "${fx}" on ${slot.toUpperCase()} (kept "${result[slot]}"). Update firmware to v${LATEST_FIRMWARE_VERSION} for Frequency Shifter support.`,
+        `Board rejected "${fx}" on ${slot.toUpperCase()} (kept "${result[slot]}"). Update firmware to v${FREQSHIFT_MIN_FIRMWARE_VERSION} for Frequency Shifter support.`,
       );
     }
     return result;
