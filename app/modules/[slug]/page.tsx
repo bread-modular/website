@@ -184,6 +184,10 @@ export default async function ModulePage({ params }: Props) {
         <section id="downloads" className={styles.section} aria-labelledby="downloads-title">
           <p className={ui.eyebrow}>Free design files</p>
           <h2 id="downloads-title">Download the files.</h2>
+          <Link href="/blog/diy-assembly-guide" className={styles.diyBanner}>
+            <span><strong>Step-by-step DIY assembly guide</strong> How to order assembled PCBs from JLCPCB, solder the through-hole parts, flash firmware and power up.</span>
+            <span aria-hidden="true">→</span>
+          </Link>
           <ul className={styles.downloads}>
             {product.firmware && (
               <li>
@@ -224,10 +228,41 @@ export default async function ModulePage({ params }: Props) {
           </ul>
           <p className={styles.downloadNote}>{product.downloadNote}</p>
           <div className={styles.links}>
+            <Link href="/blog/diy-assembly-guide" className={ui.buttonGhost}>DIY assembly guide <span aria-hidden="true">→</span></Link>
             <a href={product.source} className={ui.buttonGhost}>Source on GitHub <span aria-hidden="true">↗</span></a>
             {product.slug === 'multi-mix' && <Link href="/firmwares/multi-mix" className={ui.buttonGhost}>Open the settings page <span aria-hidden="true">→</span></Link>}
             {product.slug === 'mcc' && <Link href="/original/modules/mcc" className={ui.buttonGhost}>MCC for Bread Modular Original <span aria-hidden="true">→</span></Link>}
           </div>
+        </section>
+
+        <section id="diy-parts" className={styles.section} aria-labelledby="diy-parts-title">
+          <p className={ui.eyebrow}>DIY parts list</p>
+          <h2 id="diy-parts-title">Parts to source yourself.</h2>
+          <p className={styles.diyIntro}>
+            Surface-mount parts are assembled by JLCPCB from the fab zip above. Source and hand-solder these through-hole and mechanical parts yourself — see the{' '}
+            <Link href="/blog/diy-assembly-guide" className={ui.textLink}>DIY assembly guide</Link> for the full walkthrough.
+          </p>
+          <ul className={styles.diyList}>
+            {product.diyParts.map(part => (
+              <li key={part.name}>
+                <span className={styles.diyQty}>{part.qty}</span>
+                <div className={styles.diyDetail}>
+                  <strong>{part.name}</strong>
+                  {part.note && <span>{part.note}</span>}
+                </div>
+                {part.links && part.links.length > 0 && (
+                  <div className={styles.diySuppliers}>
+                    {part.links.map(link => (
+                      <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer">
+                        {link.label} <span aria-hidden="true">↗</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {product.diyNote && <p className={styles.downloadNote}>{product.diyNote}</p>}
         </section>
 
         <nav className={styles.next} aria-label="More from Bread Modular">

@@ -5,6 +5,8 @@ summary: Here's how you can build Bread Modular by yourself
 
 If you have a decent understanding of Basic Electronics and enjoy experimenting, this guide is for you. Here, we will show you how to build Bread Modular modules from scratch.
 
+> **Building our newer Eurorack modules (USB Power 15W, Multi Mix, MCC)?** Follow our step-by-step [Eurorack DIY assembly guide](/blog/diy-assembly-guide) for JLCPCB settings, through-hole parts lists, and firmware flashing.
+
 ## Open Source
 
 Bread Modular is open source under the MIT license, and we share [everything](https://github.com/bread-modular/bread-modular) with the public. This includes schematics, PCB layouts, and code. We also show you how to [source parts](/docs/technical-details/common-parts) so you can get the optimal components.

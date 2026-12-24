@@ -444,6 +444,98 @@
   gap: 10px;
 }
 
+.diyBanner {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-soft);
+  color: var(--ink-soft);
+  transition: border-color 0.15s;
+}
+
+.diyBanner strong {
+  margin-right: 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.diyBanner:hover {
+  border-color: var(--ink);
+}
+
+.diyBanner:focus-visible,
+.diySuppliers a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.diyIntro {
+  margin-top: 10px;
+  max-width: 720px;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.diyList {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.diyList li {
+  display: grid;
+  grid-template-columns: minmax(92px, 148px) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px 20px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.diyQty {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.diyDetail strong {
+  display: block;
+  font-weight: 600;
+}
+
+.diyDetail span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.diySuppliers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 14px;
+}
+
+.diySuppliers a {
+  padding: 4px 0;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-faint);
+  text-underline-offset: 4px;
+}
+
+.diySuppliers a:hover {
+  text-decoration-color: var(--ink);
+}
+
 .next {
   margin-top: 80px;
   display: grid;
@@ -521,6 +613,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .diyList li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .diySuppliers {
+    justify-content: flex-start;
+    margin-top: 4px;
+  }
+
   .next {
     margin-top: 56px;
   }
@@ -562,6 +664,7 @@
   .mobileBar,
   .mobileBarOpen,
   .downloads a,
+  .diyBanner,
   .next a {
     transition: none;
   }
