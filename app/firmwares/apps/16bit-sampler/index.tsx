@@ -5,6 +5,7 @@ import {
   BOARD_PSRAM_TOTAL_BYTES,
   BOARD_SAMPLE_RATE,
   BOARD_WAV_HEADER_BYTES,
+  FX_DEFINITIONS,
   FX_OPTIONS,
   FX_SLOTS,
   LATEST_FIRMWARE_VERSION,
@@ -44,6 +45,17 @@ interface SlotSampleDraft {
   uploaded: boolean;
 }
 
+interface Note {
+  text: string;
+  error?: boolean;
+  // Where it is about, so it shows there: the module (top bar), the selected key or the effects
+  at?: 'key' | 'fx';
+}
+
+const IDLE_NOTE: Note = {
+  text: 'Plug the module into USB-C and press Connect. No module? Demo runs everything in your browser.',
+};
+
 type ConnectionState = 'idle' | 'connecting' | 'live' | 'demo' | 'error';
 
 const DEFAULT_FX_STATE: Record<FxSlotKey, FxId> = {
@@ -73,21 +85,17 @@ function errorMessage(err: unknown): string {
 }
 
 export default function SamplerApp({ className }: { className?: string }) {
-  const rootRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const clientRef = useRef<SamplerSerialClient | null>(null);
   const previewRef = useRef<SamplePreviewPlayer | null>(null);
   const paramTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
-  const [narrow, setNarrow] = useState(false);
-  const [sideOpen, setSideOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [hasSerial, setHasSerial] = useState(true);
 
   const [connState, setConnState] = useState<ConnectionState>('idle');
   const [statusText, setStatusText] = useState('Not connected');
-  const [note, setNote] = useState<{ text: string; error?: boolean }>({
-    text: 'Plug the 16bit Eurorack module into USB-C and press Connect, or press Demo to test every workflow without hardware.',
-  });
+  const [note, setNote] = useState<Note>(IDLE_NOTE);
   const [boardInfo, setBoardInfo] = useState<BoardInfo | null>(null);
   const [fxState, setFxState] = useState<Record<FxSlotKey, FxId>>(DEFAULT_FX_STATE);
   const [fxParams, setFxParams] = useState<Record<FxSlotKey, [number, number, number, number]>>(
@@ -129,18 +137,6 @@ export default function SamplerApp({ className }: { className?: string }) {
     };
   }, []);
 
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => {
-      const isNarrow = el.clientWidth < 900;
-      setNarrow(isNarrow);
-      if (!isNarrow) setSideOpen(false);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   const stopPreview = useCallback(() => {
     previewRef.current?.stop();
     setIsPlaying(false);
@@ -160,9 +156,7 @@ export default function SamplerApp({ className }: { className?: string }) {
     setUploading(false);
     setDeleting(false);
     setUploadProgress(null);
-    if (reason) {
-      setNote({ text: reason, error: true });
-    }
+    setNote(reason ? { text: reason, error: true } : IDLE_NOTE);
   }, []);
 
   const connect = useCallback(
@@ -196,7 +190,7 @@ export default function SamplerApp({ className }: { className?: string }) {
           setUploading(false);
           setDeleting(false);
           setUploadProgress(null);
-          if (reason) setNote({ text: reason, error: true });
+          setNote(reason ? { text: reason, error: true } : IDLE_NOTE);
         },
       });
       clientRef.current = client;
@@ -213,14 +207,13 @@ export default function SamplerApp({ className }: { className?: string }) {
         setFxParams(defaultFxParams(info.fx));
         setConnState(demo ? 'demo' : 'live');
         setStatusText(demo ? `Demo · v${info.version}` : `Connected · v${info.version}`);
+        const updateFor = info.routing !== 'split'
+          ? 'split Out 1/Out 2 routing, Frequency Shifter and live FX controls'
+          : info.supportedFx.includes('freqshift') ? '' : 'the Frequency Shifter effect';
         setNote({
-          text: demo
-            ? `Demo mode active (v${info.version}): full serial protocol, WAV conversion, trim/fade/preview, CRC32 upload and live MCC FX controls (including Frequency Shifter) run locally.`
-            : info.routing === 'split'
-              ? info.supportedFx.includes('freqshift')
-                ? `Connected to 16bit Sampler v${info.version} (split outputs). Click keys to trigger, edit & upload WAVs, or tweak MCC FX live.`
-                : `Connected to 16bit Sampler v${info.version} (split outputs — update to v${LATEST_FIRMWARE_VERSION} for Frequency Shifter MCC FX).`
-              : `Connected to 16bit Sampler v${info.version} (legacy firmware — update to v${LATEST_FIRMWARE_VERSION} for split Out 1/Out 2 routing, Frequency Shifter, and live FX controls).`,
+          text: updateFor
+            ? `This module runs v${info.version}. Update to v${LATEST_FIRMWARE_VERSION} for ${updateFor}.`
+            : '',
         });
       } catch (err) {
         await client.disconnect();
@@ -313,9 +306,10 @@ export default function SamplerApp({ className }: { className?: string }) {
       setSelectedKey(keyId);
       setFileError(null);
       setUploadBanner(null);
+      setNote((prev) => (prev.at === 'key' ? { text: '' } : prev));
       if (clientRef.current?.isConnected() && !busy) {
         void clientRef.current.playSample(keyId).catch((err) => {
-          setNote({ text: `Could not trigger key: ${errorMessage(err)}`, error: true });
+          setNote({ text: `Could not trigger key: ${errorMessage(err)}`, error: true, at: 'key' });
         });
       }
     },
@@ -327,7 +321,7 @@ export default function SamplerApp({ className }: { className?: string }) {
     try {
       await clientRef.current.playSample(selectedKey);
     } catch (err) {
-      setNote({ text: `Could not trigger ${currentKeyDef.note}: ${errorMessage(err)}`, error: true });
+      setNote({ text: `Could not trigger ${currentKeyDef.note}: ${errorMessage(err)}`, error: true, at: 'key' });
     }
   }, [currentKeyDef.note, selectedKey]);
 
@@ -346,11 +340,9 @@ export default function SamplerApp({ className }: { className?: string }) {
       });
       await refreshBoardMetrics();
       setUploadBanner({ text: `Deleted sample from ${targetNote} (Slot ${String(targetKey).padStart(2, '0')}).` });
-      setNote({ text: `Removed ${SAMPLER_KEYS[targetKey].flashPath} from board.` });
     } catch (err) {
       const msg = errorMessage(err);
       setUploadBanner({ text: `Delete failed: ${msg}`, error: true });
-      setNote({ text: `Delete on ${targetNote} failed: ${msg}`, error: true });
     } finally {
       setDeleting(false);
     }
@@ -475,13 +467,9 @@ export default function SamplerApp({ className }: { className?: string }) {
       setUploadBanner({
         text: `Uploaded to ${targetNote} (Slot ${String(targetKey).padStart(2, '0')}, ${SAMPLER_KEYS[targetKey].outputLabel}).`,
       });
-      setNote({
-        text: `Sample saved to ${targetNote} (${SAMPLER_KEYS[targetKey].flashPath}).`,
-      });
     } catch (err) {
       const msg = errorMessage(err);
       setUploadBanner({ text: `Upload failed: ${msg}`, error: true });
-      setNote({ text: `Upload to ${targetNote} failed: ${msg}`, error: true });
     } finally {
       setUploading(false);
     }
@@ -496,10 +484,11 @@ export default function SamplerApp({ className }: { className?: string }) {
       setFxParams(defaultFxParams(updated));
       await refreshBoardMetrics();
       setNote({
-        text: `${slot.toUpperCase()} set to ${fx}. Audio restarted on the module (FX params reset, RAM motion cleared).`,
+        text: `FX ${slot.slice(2)} is now ${FX_DEFINITIONS[fx].title}. All FX settings and recorded motion were reset.`,
+        at: 'fx',
       });
     } catch (err) {
-      setNote({ text: `Could not update ${slot.toUpperCase()}: ${errorMessage(err)}`, error: true });
+      setNote({ text: `Could not update ${slot.toUpperCase()}: ${errorMessage(err)}`, error: true, at: 'fx' });
     } finally {
       setBusyFxSlot(null);
     }
@@ -523,7 +512,7 @@ export default function SamplerApp({ className }: { className?: string }) {
         const client = clientRef.current;
         if (!client?.isConnected()) return;
         void client.setFxParam(slotIndex, paramIndex, clamped).catch((err) => {
-          setNote({ text: `FX param error: ${errorMessage(err)}`, error: true });
+          setNote({ text: `FX param error: ${errorMessage(err)}`, error: true, at: 'fx' });
         });
       }, 35);
     },
@@ -538,9 +527,9 @@ export default function SamplerApp({ className }: { className?: string }) {
       setFxState(updated);
       setFxParams(defaultFxParams(updated));
       await refreshBoardMetrics();
-      setNote({ text: 'FX slots reset to defaults (FX1: noop, FX2: metalverb, FX3: noop).' });
+      setNote({ text: 'Effects are back to their defaults: only MetalVerb in FX 2.', at: 'fx' });
     } catch (err) {
-      setNote({ text: `Could not reset FX: ${errorMessage(err)}`, error: true });
+      setNote({ text: `Could not reset FX: ${errorMessage(err)}`, error: true, at: 'fx' });
     } finally {
       setBusyFxSlot(null);
     }
@@ -556,323 +545,270 @@ export default function SamplerApp({ className }: { className?: string }) {
     }
   }, []);
 
-  const statusBadgeClass =
-    connState === 'live' || connState === 'demo'
-      ? s.badgeOn
-      : connState === 'error'
-        ? s.badgeErr
-        : '';
+  const statusClass = connected ? s.statusOn : connState === 'error' ? s.statusErr : '';
+  const psramBytes = boardInfo?.psramUsageBytes ?? null;
+  const pct = (part: number, total: number) => Math.min(100, Math.round((part / total) * 100));
 
-  const psramPct =
-    boardInfo?.psramUsageBytes != null
-      ? Math.min(100, Math.round((boardInfo.psramUsageBytes / BOARD_PSRAM_TOTAL_BYTES) * 100))
-      : 0;
-  const totalSamplePct = boardInfo
-    ? Math.min(100, Math.round((boardInfo.usedPcmBytes / boardInfo.maxTotalPcmBytes) * 100))
-    : 0;
+  const keyRoute = currentKeyDef.group === 'A' ? 'Out 1, through the filter, FX 1 and FX 2' : 'Out 2, through FX 3 only';
+  const keyTitle = currentKeyDef.builtIn
+    ? 'Built-in kick'
+    : currentDraft
+      ? currentDraft.source.fileName
+      : currentBoardSamples > 0
+        ? 'Sample on the module'
+        : 'No sample yet';
+  const onBoardText = connected && currentBoardSamples > 0 && !currentKeyDef.builtIn
+    ? ` · ${(currentBoardSamples / BOARD_SAMPLE_RATE).toFixed(2)} s on the module (${fmtMem(currentBoardSamples * 2)})`
+    : '';
+
+  let progress: { label: string; percent: number } | null = null;
+  if (uploading && uploadProgress) {
+    const { phase, percent, sentChars, totalChars } = uploadProgress;
+    const labels: Partial<Record<UploadProgress['phase'], string>> = {
+      preparing: 'Preparing the upload…',
+      'waiting-ready': 'Waiting for the module…',
+      sending: `Uploading ${percent}% (${sentChars.toLocaleString()} of ${totalChars.toLocaleString()} characters)`,
+      verifying: 'Checking and saving on the module…',
+    };
+    progress = { label: labels[phase] ?? 'Uploading…', percent };
+  }
 
   return (
-    <div
-      ref={rootRef}
-      className={`${s.root} ${narrow ? s.narrow : ''} ${sideOpen ? s.sideOpen : ''} ${className ?? ''}`}
-    >
-      <div className={s.app}>
-        <div className={s.main}>
-          {/* Mobile top bar */}
-          <div className={s.mobileBar}>
-            <span className={s.mobileBrand}>16BIT SAMPLER</span>
-            <span className={`${s.badge} ${statusBadgeClass}`}>
-              <span className={s.dot} />
-              <span>{statusText}</span>
-            </span>
-            <span className={s.spacer} />
+    <div className={`${s.root} ${className ?? ''}`}>
+      <header className={s.bar}>
+        <span className={s.brand}>16BIT SAMPLER</span>
+        <span className={`${s.status} ${statusClass}`} role="status">
+          <span className={s.dot} />
+          {statusText}
+        </span>
+        {boardInfo && (
+          <div className={s.barActions}>
             <button
               type="button"
               className={s.btn}
-              onClick={() => setSideOpen((v) => !v)}
-              aria-expanded={sideOpen}
+              aria-expanded={infoOpen}
+              aria-controls="sampler-module-info"
+              onClick={() => setInfoOpen((v) => !v)}
             >
-              {sideOpen ? 'Close' : 'Connection'}
+              <span className={s.chevron}>Module</span>
+            </button>
+            <button type="button" className={s.btn} disabled={busy} onClick={() => void disconnect()}>
+              {connState === 'demo' ? 'Exit demo' : 'Disconnect'}
             </button>
           </div>
+        )}
+      </header>
 
-          <div className={s.scrollArea}>
-            {/* Section 1: Split Keyboard & Sample Setup */}
-            <section className={s.panel} aria-label="Split keyboard and sample setup">
-              <header className={s.panelHead}>
-                <span className={s.panelName}>SAMPLES &amp; SPLIT KEYBOARD</span>
-                <span className={s.panelSub}>
-                  Click a key to select{connected ? ' & trigger on board' : ''} · WAV-only browser conversion (44.1 kHz mono PCM16)
-                </span>
-              </header>
-
-              <div className={s.panelBody}>
-                <SplitKeyboard
-                  selectedKey={selectedKey}
-                  onSelectKey={handleSelectKey}
-                  slotStates={slotBadges}
-                  disabled={busy}
-                  connected={connected}
-                />
-
-                {/* Selected Slot Header */}
-                <div className={s.slotHeader}>
-                  <div className={s.slotIdentity}>
-                    <span
-                      className={`${s.slotKeyPill} ${
-                        currentKeyDef.group === 'A' ? s.slotKeyPillA : s.slotKeyPillB
-                      }`}
-                    >
-                      {currentKeyDef.note}
-                    </span>
-                    <div className={s.slotMetaText}>
-                      <strong>
-                        Slot {String(currentKeyDef.id).padStart(2, '0')} · Group {currentKeyDef.group} →{' '}
-                        {currentKeyDef.outputLabel} (
-                        {currentKeyDef.group === 'A' ? 'Filtered + FX1/FX2' : 'Unfiltered · FX3 only'})
-                      </strong>
-                      <span>
-                        {currentKeyDef.flashPath}
-                        {connected && !currentKeyDef.builtIn && (
-                          <>
-                            {' · '}
-                            {currentBoardSamples > 0
-                              ? `On board: ${(currentBoardSamples / BOARD_SAMPLE_RATE).toFixed(2)} s (${fmtMem(currentBoardSamples * 2)})`
-                              : 'Empty on board'}
-                          </>
-                        )}
-                      </span>
-                    </div>
+      {boardInfo && (
+        <div id="sampler-module-info" className={s.moduleInfo} hidden={!infoOpen}>
+          <div className={s.moduleFacts}>
+            <dl className={s.factTable}>
+              <dt>Firmware</dt>
+              <dd>v{boardInfo.version}{connState === 'demo' ? ' (demo)' : ''}</dd>
+              <dt>Routing</dt>
+              <dd>{boardInfo.routing === 'split' ? 'Split Out 1 / 2' : 'Legacy'}</dd>
+              <dt>Audio</dt>
+              <dd>44.1 kHz · PCM16</dd>
+              <dt>Samples</dt>
+              <dd>{fmtMem(boardInfo.usedPcmBytes)} / {fmtMem(boardInfo.maxTotalPcmBytes)}</dd>
+              <div className={s.limitTrack} aria-hidden="true">
+                <div className={s.limitFill} style={{ width: `${pct(boardInfo.usedPcmBytes, boardInfo.maxTotalPcmBytes)}%` }} />
+              </div>
+              {psramBytes !== null && (
+                <>
+                  <dt>PSRAM</dt>
+                  <dd>{fmtMem(psramBytes)} / 8 MB</dd>
+                  <div className={s.limitTrack} aria-hidden="true">
+                    <div className={s.limitFill} style={{ width: `${pct(psramBytes, BOARD_PSRAM_TOTAL_BYTES)}%` }} />
                   </div>
+                </>
+              )}
+            </dl>
+            <button type="button" className={s.btn} disabled={!connected || busy} onClick={() => void handlePing()}>
+              Ping / Blink LED
+            </button>
+          </div>
+          <div className={s.logBox} role="log" aria-label="USB serial log" tabIndex={0}>
+            {logs.length === 0
+              ? 'Serial log idle.'
+              : logs.map((entry, idx) => (
+                <div
+                  key={`${entry.ts}-${idx}`}
+                  className={entry.dir === 'tx' ? s.logTx : entry.dir === 'error' ? s.logErr : undefined}
+                >
+                  {entry.dir === 'tx' ? '→ ' : entry.dir === 'rx' ? '← ' : '· '}
+                  {entry.text}
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
-                  <div className={s.slotActions}>
+      {connected && note.text && !note.at && (
+        <p className={`${s.barNote} ${note.error ? s.error : s.note}`} role={note.error ? 'alert' : 'status'}>
+          {note.text}
+        </p>
+      )}
+
+      <div className={s.stage}>
+        <div className={s.content} inert={!connected}>
+          <section className={s.section} aria-label="Split keyboard and sample setup">
+            <h2 className={s.srOnly}>Samples</h2>
+            <SplitKeyboard
+              selectedKey={selectedKey}
+              onSelectKey={handleSelectKey}
+              slotStates={slotBadges}
+              disabled={busy}
+              connected={connected}
+            />
+
+            <div className={s.task}>
+              <div className={s.taskHead}>
+                <span className={`${s.keyPill} ${currentKeyDef.group === 'A' ? s.keyPillA : s.keyPillB}`}>
+                  {currentKeyDef.note}
+                </span>
+                <div className={s.taskTitle}>
+                  <strong>{keyTitle}</strong>
+                  <span title={currentKeyDef.flashPath}>
+                    Slot {String(currentKeyDef.id).padStart(2, '0')} · {keyRoute}{onBoardText}
+                  </span>
+                </div>
+                <div className={s.actions}>
+                  {!currentKeyDef.builtIn && connected && boardInfo?.supportsV2 && currentBoardSamples > 0 && (
+                    <button
+                      type="button"
+                      className={`${s.btn} ${s.btnDanger}`}
+                      disabled={busy}
+                      onClick={() => void handleDeleteSelected()}
+                    >
+                      {deleting ? 'Deleting…' : 'Delete'}
+                    </button>
+                  )}
+                  {currentDraft && !currentKeyDef.builtIn && (
                     <button
                       type="button"
                       className={s.btn}
-                      disabled={!connected || busy}
-                      onClick={() => void handleTriggerSelected()}
+                      disabled={busy}
+                      onClick={() => fileInputRef.current?.click()}
                     >
-                      Trigger {currentKeyDef.note}
+                      Replace WAV…
                     </button>
-                    {!currentKeyDef.builtIn && (
-                      <>
-                        <button
-                          type="button"
-                          className={s.btn}
-                          disabled={busy}
-                          onClick={() => fileInputRef.current?.click()}
-                        >
-                          {currentDraft ? 'Replace WAV…' : 'Choose WAV…'}
-                        </button>
-                        {connected && boardInfo?.supportsV2 && currentBoardSamples > 0 && (
-                          <button
-                            type="button"
-                            className={`${s.btn} ${s.btnDanger}`}
-                            disabled={busy}
-                            onClick={() => void handleDeleteSelected()}
-                          >
-                            {deleting ? 'Deleting…' : 'Delete'}
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".wav,audio/wav,audio/x-wav"
-                  className={s.hiddenInput}
-                  aria-label="Select WAV audio file"
-                  onChange={handleFileChange}
-                />
-
-                {/* Built-in key C notice OR WAV dropzone + waveform editor */}
-                {currentKeyDef.builtIn ? (
-                  <div className={s.builtInNotice}>
-                    <strong>Built-in Kick on Key C (Slot 00)</strong>
-                    <span>
-                      Key C always plays the compiled-in flash kick through Group A / Out 1 (P1 KickDrive,
-                      P3/P4 Filter, FX 1 &amp; FX 2) and cannot be overwritten. Select keys C#–F for custom
-                      Out 1 samples, or F#–B for unfiltered Out 2 samples.
-                    </span>
-                  </div>
-                ) : (
-                  <>
-                    {!currentDraft ? (
-                      <div
-                        className={`${s.dropzone} ${dragOver ? s.dropzoneActive : ''}`}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          setDragOver(true);
-                        }}
-                        onDragLeave={() => setDragOver(false)}
-                        onDrop={handleDrop}
-                      >
-                        <div className={s.dropzoneTitle}>
-                          Drop a .wav file here for {currentKeyDef.note} ({currentKeyDef.outputLabel})
-                        </div>
-                        <p className={s.dropzoneHint}>
-                          WAV files only (8/16/24/32-bit PCM or 32/64-bit IEEE float, any channel count or
-                          sample rate). Converted in your browser to mono 44.1 kHz 16-bit PCM with all
-                          metadata chunks stripped. Max {maxSlotSec.toFixed(1)} s per slot (6 MiB total across slots 1–11).
-                        </p>
-                        <button
-                          type="button"
-                          className={`${s.btn} ${s.btnPrimary}`}
-                          disabled={busy}
-                          onClick={() => fileInputRef.current?.click()}
-                        >
-                          Select WAV File
-                        </button>
-                      </div>
-                    ) : (
-                      rendered && (
-                        <>
-                          <WaveformEditor
-                            source={currentDraft.source}
-                            edit={currentDraft.edit}
-                            rendered={rendered}
-                            group={currentKeyDef.group}
-                            maxUploadWavBytes={maxUploadWavBytes}
-                            isPlaying={isPlaying}
-                            playheadFraction={playheadFraction}
-                            disabled={busy}
-                            onChangeEdit={handleEditChange}
-                            onPreviewToggle={handlePreviewToggle}
-                          />
-
-                          <div className={s.uploadBarRow}>
-                            {uploading && uploadProgress ? (
-                              <div className={s.uploadProgressWrap} role="status">
-                                <span className={s.uploadProgressLabel}>
-                                  {uploadProgress.phase === 'waiting-ready' && 'Waiting for board PSRAM buffer…'}
-                                  {uploadProgress.phase === 'sending' &&
-                                    `Uploading rendered WAV (${uploadProgress.percent}% · ${uploadProgress.sentChars.toLocaleString()} / ${uploadProgress.totalChars.toLocaleString()} Base64 chars)`}
-                                  {uploadProgress.phase === 'verifying' && 'Verifying CRC32 & writing LittleFS flash…'}
-                                  {uploadProgress.phase === 'preparing' && 'Preparing CRC32 + Base64 upload…'}
-                                </span>
-                                <div className={s.limitTrack}>
-                                  <div className={s.limitFill} style={{ width: `${uploadProgress.percent}%` }} />
-                                </div>
-                              </div>
-                            ) : (
-                              <span className={s.fileMeta}>
-                                Sends only the final trimmed, faded, metadata-stripped 44.1 kHz PCM16 mono WAV
-                                with IEEE CRC32 verification.
-                              </span>
-                            )}
-
-                            <button
-                              type="button"
-                              className={`${s.btn} ${s.btnPrimary}`}
-                              disabled={!connected || busy || !rendered.withinBoardLimit}
-                              onClick={() => void handleUpload()}
-                              data-testid="upload-btn"
-                            >
-                              {uploading
-                                ? 'Uploading…'
-                                : `Upload to ${currentKeyDef.note} (${currentKeyDef.outputLabel})`}
-                            </button>
-                          </div>
-                        </>
-                      )
-                    )}
-                  </>
-                )}
-
-                {fileError && (
-                  <div className={s.errorBanner} role="alert">
-                    {fileError}
-                  </div>
-                )}
-
-                {uploadBanner && (
-                  <div
-                    className={uploadBanner.error ? s.errorBanner : s.okBanner}
-                    role={uploadBanner.error ? 'alert' : 'status'}
-                  >
-                    {uploadBanner.text}
-                  </div>
-                )}
-              </div>
-            </section>
-
-            {/* Section 2: Split Routing, Filter & MCC FX Setup */}
-            <MccFxPanel
-              fxState={fxState}
-              fxParams={fxParams}
-              supportedFx={boardInfo?.supportedFx ?? FX_OPTIONS}
-              busySlot={busyFxSlot}
-              connected={connected && !busy}
-              supportsLiveParams={!!boardInfo?.supportsV2}
-              onChangeFx={(slot, fx) => void handleFxChange(slot, fx)}
-              onChangeFxParam={handleFxParamChange}
-              onResetFx={() => void handleResetFx()}
-            />
-          </div>
-
-          {/* Connection Gate Overlay */}
-          {!connected && (
-            <div className={s.gate}>
-              <div className={s.gateBox}>
-                <div className={s.brand}>
-                  16BIT <small>Eurorack Sampler · split outputs &amp; MCC FX</small>
-                </div>
-                <span className={`${s.badge} ${statusBadgeClass}`}>
-                  <span className={s.dot} />
-                  <span>{statusText}</span>
-                </span>
-                {!hasSerial && (
-                  <p className={s.noteError}>
-                    This browser has no Web Serial API. Use Chrome or Edge to connect over USB, or press
-                    Demo to test sample conversion, trimming and MCC FX setup locally.
-                  </p>
-                )}
-                <p className={note.error ? s.noteError : s.note}>{note.text}</p>
-                <div className={s.gateButtons}>
-                  <button
-                    type="button"
-                    className={`${s.btn} ${s.btnPrimary}`}
-                    disabled={connState === 'connecting' || !hasSerial}
-                    onClick={() => void connect(false)}
-                  >
-                    Connect
-                  </button>
+                  )}
                   <button
                     type="button"
                     className={s.btn}
-                    disabled={connState === 'connecting'}
-                    onClick={() => void connect(true)}
+                    disabled={!connected || busy}
+                    onClick={() => void handleTriggerSelected()}
                   >
-                    Demo
+                    Trigger {currentKeyDef.note}
                   </button>
                 </div>
               </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".wav,audio/wav,audio/x-wav"
+                className={s.hiddenInput}
+                aria-label="Select WAV audio file"
+                onChange={handleFileChange}
+              />
+
+              {currentKeyDef.builtIn && (
+                <p className={s.builtIn}>
+                  This kick is part of the firmware and can&apos;t be replaced. Pick any other key to load your own sample.
+                </p>
+              )}
+
+              {!currentKeyDef.builtIn && !currentDraft && (
+                <div
+                  className={`${s.dropzone} ${dragOver ? s.dropzoneActive : ''}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOver(true);
+                  }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={handleDrop}
+                >
+                  <p>
+                    <strong>
+                      Drop a WAV here to {currentBoardSamples > 0 ? 'replace' : 'load'} {currentKeyDef.note}
+                    </strong>
+                    Up to {maxSlotSec.toFixed(1)} s. Any sample rate or bit depth, converted to mono in your browser.
+                  </p>
+                  <button
+                    type="button"
+                    className={`${s.btn} ${s.btnPrimary}`}
+                    disabled={busy}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Choose WAV…
+                  </button>
+                </div>
+              )}
+
+              {!currentKeyDef.builtIn && currentDraft && rendered && (
+                <WaveformEditor
+                  source={currentDraft.source}
+                  edit={currentDraft.edit}
+                  rendered={rendered}
+                  group={currentKeyDef.group}
+                  maxUploadWavBytes={maxUploadWavBytes}
+                  isPlaying={isPlaying}
+                  playheadFraction={playheadFraction}
+                  disabled={busy}
+                  progress={progress}
+                  uploadButton={(
+                    <button
+                      type="button"
+                      className={`${s.btn} ${s.btnPrimary}`}
+                      disabled={!connected || busy || !rendered.withinBoardLimit}
+                      onClick={() => void handleUpload()}
+                      data-testid="upload-btn"
+                    >
+                      {uploading ? 'Uploading…' : `Upload to ${currentKeyDef.note}`}
+                    </button>
+                  )}
+                  onChangeEdit={handleEditChange}
+                  onPreviewToggle={handlePreviewToggle}
+                />
+              )}
+
+              {fileError && <p className={s.error} role="alert">{fileError}</p>}
+              {uploadBanner && (
+                <p className={uploadBanner.error ? s.error : s.note} role={uploadBanner.error ? 'alert' : 'status'}>
+                  {uploadBanner.text}
+                </p>
+              )}
+              {note.at === 'key' && <p className={s.error} role="alert">{note.text}</p>}
             </div>
-          )}
+          </section>
+
+          <MccFxPanel
+            fxState={fxState}
+            fxParams={fxParams}
+            supportedFx={boardInfo?.supportedFx ?? FX_OPTIONS}
+            busySlot={busyFxSlot}
+            connected={connected && !busy}
+            supportsLiveParams={!!boardInfo?.supportsV2}
+            note={note.at === 'fx' ? note : null}
+            onChangeFx={(slot, fx) => void handleFxChange(slot, fx)}
+            onChangeFxParam={handleFxParamChange}
+            onResetFx={() => void handleResetFx()}
+          />
         </div>
 
-        {/* Side Panel */}
-        <div className={s.scrim} onClick={() => setSideOpen(false)} />
-        <aside className={s.side} aria-label="Module connection and status">
-          <div className={s.brand}>
-            16BIT <small>Eurorack Sampler</small>
-          </div>
-
-          <div className={s.sideGroup}>
-            <div className={s.twoCols}>
-              {connected ? (
-                <button
-                  type="button"
-                  className={s.btn}
-                  disabled={busy}
-                  onClick={() => void disconnect()}
-                >
-                  Disconnect
-                </button>
-              ) : (
+        {!connected && (
+          <div className={s.gate}>
+            <div className={s.gateBox}>
+              <h2 className={s.sectionTitle}>Connect your 16bit</h2>
+              {!hasSerial && (
+                <p className={s.error}>
+                  This browser has no Web Serial. Use Chrome or Edge to connect over USB, or try the demo here.
+                </p>
+              )}
+              <p className={note.error ? s.error : s.note}>{note.text}</p>
+              <div className={s.gateButtons}>
                 <button
                   type="button"
                   className={`${s.btn} ${s.btnPrimary}`}
@@ -881,87 +817,18 @@ export default function SamplerApp({ className }: { className?: string }) {
                 >
                   Connect
                 </button>
-              )}
-              <button
-                type="button"
-                className={`${s.btn} ${connState === 'demo' ? s.btnSelected : ''}`}
-                disabled={connState === 'connecting' || busy}
-                onClick={() => (connState === 'demo' ? void disconnect() : void connect(true))}
-              >
-                Demo
-              </button>
-            </div>
-            <span className={`${s.badge} ${statusBadgeClass}`}>
-              <span className={s.dot} />
-              <span>{statusText}</span>
-            </span>
-          </div>
-
-          <div className={s.sideGroup}>
-            <h4>Module</h4>
-            <div className={s.statusTable}>
-              <span>Firmware</span>
-              <b>{boardInfo ? `v${boardInfo.version}${connState === 'demo' ? ' (demo)' : ''}` : '—'}</b>
-              <span>Routing</span>
-              <b>{boardInfo ? (boardInfo.routing === 'split' ? 'Split Out 1 / 2' : 'Legacy') : '—'}</b>
-              <span>Audio</span>
-              <b>44.1 kHz · PCM16</b>
-              <span>Samples</span>
-              <b>
-                {boardInfo
-                  ? `${fmtMem(boardInfo.usedPcmBytes)} / ${fmtMem(boardInfo.maxTotalPcmBytes)}`
-                  : '—'}
-              </b>
-              <span>PSRAM</span>
-              <b>
-                {boardInfo?.psramUsageBytes != null
-                  ? `${fmtMem(boardInfo.psramUsageBytes)} / 8 MB`
-                  : '—'}
-              </b>
-            </div>
-            {boardInfo && (
-              <div className={s.limitTrack} title={`Sample memory: ${totalSamplePct}% of 6 MiB`}>
-                <div className={s.limitFill} style={{ width: `${totalSamplePct}%` }} />
-              </div>
-            )}
-            {boardInfo?.psramUsageBytes != null && (
-              <div className={s.limitTrack} title={`PSRAM usage: ${psramPct}% of 8 MB`}>
-                <div className={s.limitFill} style={{ width: `${psramPct}%` }} />
-              </div>
-            )}
-            <button
-              type="button"
-              className={s.btn}
-              disabled={!connected || busy}
-              onClick={() => void handlePing()}
-            >
-              Ping / Blink LED
-            </button>
-          </div>
-
-          <div className={s.sideGroup}>
-            <h4>Status</h4>
-            <p className={note.error ? s.noteError : s.note}>{note.text}</p>
-          </div>
-
-          <div className={s.logBox} aria-label="USB serial log">
-            {logs.length === 0 ? (
-              <span className={s.logLine}>Serial log idle.</span>
-            ) : (
-              logs.map((entry, idx) => (
-                <div
-                  key={`${entry.ts}-${idx}`}
-                  className={`${s.logLine} ${
-                    entry.dir === 'tx' ? s.logTx : entry.dir === 'error' ? s.logErr : ''
-                  }`}
+                <button
+                  type="button"
+                  className={s.btn}
+                  disabled={connState === 'connecting'}
+                  onClick={() => void connect(true)}
                 >
-                  {entry.dir === 'tx' ? '→ ' : entry.dir === 'rx' ? '← ' : '· '}
-                  {entry.text}
-                </div>
-              ))
-            )}
+                  Demo
+                </button>
+              </div>
+            </div>
           </div>
-        </aside>
+        )}
       </div>
     </div>
   );

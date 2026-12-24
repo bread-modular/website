@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import {
   FX_DEFINITIONS,
   FX_OPTIONS,
@@ -9,8 +9,10 @@ import {
   LATEST_FIRMWARE_VERSION,
   formatFreqShiftTotalHz,
   type FxId,
+  type FxKnobSpec,
   type FxSlotConfig,
   type FxSlotKey,
+  type OutputGroup,
 } from './constants';
 import s from './sampler.module.css';
 
@@ -21,23 +23,22 @@ export interface MccFxPanelProps {
   busySlot: FxSlotKey | null;
   connected: boolean;
   supportsLiveParams: boolean;
+  // What the last effect change did, shown next to the slots
+  note?: { text: string; error?: boolean } | null;
   onChangeFx: (slot: FxSlotKey, fx: FxId) => void;
   onChangeFxParam: (slot: FxSlotKey, slotIndex: 1 | 2 | 3, paramIndex: 0 | 1 | 2 | 3, value: number) => void;
   onResetFx: () => void;
 }
 
-const KNOB_START_DEG = -135;
-const KNOB_SWEEP_DEG = 270;
-
-function knobPointerCoords(ccValue: number): { x2: number; y2: number } {
-  const frac = Math.max(0, Math.min(1, ccValue / 127));
-  const deg = KNOB_START_DEG + frac * KNOB_SWEEP_DEG;
-  const rad = ((deg - 90) * Math.PI) / 180;
-  return {
-    x2: 18 + Math.cos(rad) * 10,
-    y2: 18 + Math.sin(rad) * 10,
-  };
+// Knobs without a unit show their raw MIDI value
+function knobValue(knob: FxKnobSpec, cc: number): string {
+  return knob.formatValue ? knob.formatValue(cc) : String(cc);
 }
+
+const OUTS: readonly { group: OutputGroup; label: string; keys: string }[] = [
+  { group: 'A', label: 'Out 1', keys: 'C–F, filtered' },
+  { group: 'B', label: 'Out 2', keys: 'F#–B, unfiltered' },
+];
 
 export default function MccFxPanel({
   fxState,
@@ -46,284 +47,230 @@ export default function MccFxPanel({
   busySlot,
   connected,
   supportsLiveParams,
+  note = null,
   onChangeFx,
   onChangeFxParam,
   onResetFx,
 }: MccFxPanelProps) {
-  const [showCcNumbers, setShowCcNumbers] = useState(true);
-  const [activeKnobKey, setActiveKnobKey] = useState<string | null>(null);
+  const id = useId();
+  const [showCcNumbers, setShowCcNumbers] = useState(false);
+  const [openSlots, setOpenSlots] = useState<Partial<Record<FxSlotKey, boolean>>>({});
+  const [helpKey, setHelpKey] = useState<string | null>(null);
+  const isBusy = busySlot !== null;
 
-  const groupASlots = FX_SLOTS.filter((slot) => slot.group === 'A');
-  const groupBSlots = FX_SLOTS.filter((slot) => slot.group === 'B');
+  const renderParam = (slot: FxSlotConfig, idx: 0 | 1 | 2 | 3) => {
+    const knob = FX_DEFINITIONS[fxState[slot.key]].knobs[idx];
+    const cc = slot.ccNumbers[idx];
+    const ccVal = fxParams[slot.key][idx];
+    const key = `${slot.key}-${idx}`;
+    const helpOpen = helpKey === key;
+
+    return (
+      <div key={key}>
+        <div className={s.fieldHead}>
+          <button
+            type="button"
+            className={s.paramName}
+            aria-expanded={helpOpen}
+            onClick={() => setHelpKey(helpOpen ? null : key)}
+            title={`${knob.name} (CC ${cc}): ${knob.description}`}
+          >
+            {knob.name}
+          </button>
+          <b>
+            {knobValue(knob, ccVal)}
+            {showCcNumbers && (
+              <span className={s.paramCc}>CC {cc}{knob.formatValue ? ` · ${ccVal}` : ''}</span>
+            )}
+          </b>
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={127}
+          step={1}
+          value={ccVal}
+          disabled={!connected || !supportsLiveParams || isBusy}
+          aria-label={`${slot.label} ${knob.name} (CC ${cc})`}
+          aria-valuetext={knobValue(knob, ccVal)}
+          className={s.slider}
+          onChange={(e) => onChangeFxParam(slot.key, slot.slotIndex, idx, Number(e.target.value))}
+        />
+        {helpOpen && (
+          <p className={s.paramHelp}>
+            {knob.range}. {knob.description}
+          </p>
+        )}
+      </div>
+    );
+  };
 
   const renderFxCard = (slot: FxSlotConfig) => {
     const fxId = fxState[slot.key];
     const def = FX_DEFINITIONS[fxId];
     const params = fxParams[slot.key];
-    const isBusy = busySlot !== null;
+    const bypassed = fxId === 'noop';
+    const open = !bypassed && !!openSlots[slot.key];
+    const settingsId = `${id}-${slot.key}`;
 
     return (
-      <div
-        key={slot.key}
-        className={`${s.fxCard} ${slot.group === 'A' ? s.fxCardA : s.fxCardB}`}
-        data-fx-slot={slot.key}
-      >
-        <div className={s.fxCardHead}>
-          <div className={s.fxSlotTitle}>
-            <span className={s.fxSlotName}>{slot.label}</span>
-            <span className={s.mccBankPill}>MCC BANK {slot.bank}</span>
-          </div>
-          <label className={s.fxSelectWrap}>
-            <span className={s.srOnly}>{slot.label} effect algorithm</span>
-            <select
-              value={fxId}
-              disabled={!connected || isBusy}
-              aria-label={`${slot.label} algorithm`}
-              onChange={(e) => onChangeFx(slot.key, e.target.value as FxId)}
-              className={s.fxSelect}
-            >
-              {FX_OPTIONS.map((opt) => {
-                const isSupported = supportedFx.includes(opt) || opt === fxId;
-                return (
-                  <option key={opt} value={opt} disabled={!isSupported}>
-                    {FX_DEFINITIONS[opt].title} ({opt})
-                    {!isSupported ? ` — requires v${LATEST_FIRMWARE_VERSION}` : ''}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
-        </div>
-
-        <p className={s.fxSummary}>{def.summary}</p>
-
-        <div className={s.mccModuleBox}>
-          <div className={s.mccKnobsRow}>
-            {def.knobs.map((knob, idx) => {
-              const paramIdx = idx as 0 | 1 | 2 | 3;
-              const cc = slot.ccNumbers[idx];
-              const ccVal = params[idx];
-              const kKey = `${slot.key}-${idx}`;
-              const isSelected = activeKnobKey === kKey;
-              const isNc = knob.name === 'N/C';
-              const ptr = knobPointerCoords(ccVal);
-              const canEditParam = connected && supportsLiveParams && !isNc && !isBusy;
-
+      <div key={slot.key} className={s.fxCard} data-fx-slot={slot.key}>
+        <label>
+          <span className={s.fxLabel}>
+            <b>{slot.label}</b>
+            <span>MCC bank {slot.bank}</span>
+          </span>
+          <select
+            value={fxId}
+            disabled={!connected || isBusy}
+            aria-label={`${slot.label} algorithm`}
+            onChange={(e) => {
+              setOpenSlots((prev) => ({ ...prev, [slot.key]: true }));
+              onChangeFx(slot.key, e.target.value as FxId);
+            }}
+            className={s.fxSelect}
+          >
+            {FX_OPTIONS.map((opt) => {
+              const isSupported = supportedFx.includes(opt) || opt === fxId;
               return (
-                <div
-                  key={kKey}
-                  className={`${s.mccKnobCell} ${isSelected ? s.mccKnobActive : ''} ${isNc ? s.mccKnobNc : ''}`}
-                >
-                  <button
-                    type="button"
-                    className={s.mccKnobBtn}
-                    onClick={() => setActiveKnobKey(isSelected ? null : kKey)}
-                    title={`${knob.name} (CC ${cc}): ${knob.description}`}
-                  >
-                    <svg viewBox="0 0 36 36" className={s.mccKnobSvg} aria-hidden="true">
-                      <circle cx="18" cy="18" r="13" className={s.mccKnobBody} />
-                      <path
-                        d="M 8.8 27.2 A 13 13 0 1 1 27.2 27.2"
-                        className={s.mccKnobTrack}
-                      />
-                      {!isNc && (
-                        <line x1="18" y1="18" x2={ptr.x2} y2={ptr.y2} className={s.mccKnobPtr} />
-                      )}
-                    </svg>
-                    <span className={s.mccKnobName}>{knob.name}</span>
-                    {!isNc && knob.formatValue && (
-                      <span className={s.mccKnobVal}>{knob.formatValue(ccVal)}</span>
-                    )}
-                    {showCcNumbers && (
-                      <span className={s.mccKnobCc}>
-                        CC {cc}{!isNc ? ` · ${ccVal}` : ''}
-                      </span>
-                    )}
-                  </button>
-                  {!isNc && (
-                    <input
-                      type="range"
-                      min={0}
-                      max={127}
-                      step={1}
-                      value={ccVal}
-                      disabled={!canEditParam}
-                      aria-label={`${slot.label} ${knob.name} (CC ${cc})`}
-                      className={s.mccSlider}
-                      onFocus={() => setActiveKnobKey(kKey)}
-                      onChange={(e) =>
-                        onChangeFxParam(slot.key, slot.slotIndex, paramIdx, Number(e.target.value))
-                      }
-                    />
-                  )}
-                </div>
+                <option key={opt} value={opt} disabled={!isSupported}>
+                  {FX_DEFINITIONS[opt].title}
+                  {!isSupported ? ` — requires v${LATEST_FIRMWARE_VERSION}` : ''}
+                </option>
               );
             })}
-          </div>
+          </select>
+        </label>
 
-          {def.knobs.map((knob, idx) => {
-            const kKey = `${slot.key}-${idx}`;
-            if (activeKnobKey !== kKey) return null;
-            return (
-              <div key={kKey} className={s.mccKnobDetail}>
-                <strong>
-                  {knob.name} · CC {slot.ccNumbers[idx]} ({knob.range}) ·{' '}
-                  {knob.formatValue
-                    ? `${knob.formatValue(params[idx])} (CC ${params[idx]}/127)`
-                    : `Value ${params[idx]}/127`}
-                </strong>
-                <span>{knob.description}</span>
-              </div>
-            );
-          })}
+        {bypassed ? (
+          <p className={s.fxIdle}>No effect in this slot</p>
+        ) : (
+          <button
+            type="button"
+            className={s.fxToggle}
+            aria-expanded={open}
+            aria-controls={settingsId}
+            aria-label={`${slot.label} settings`}
+            onClick={() => setOpenSlots((prev) => ({ ...prev, [slot.key]: !open }))}
+          >
+            <span className={s.chevron}>Settings</span>
+            {!open && (
+              <span className={s.fxValues}>
+                {def.knobs.map((knob, idx) => knobValue(knob, params[idx])).join(' · ')}
+              </span>
+            )}
+          </button>
+        )}
 
-          <div className={s.mccFooter}>
-            <div className={s.mccBankSwitches}>
-              <span className={s.mccFooterLabel}>MCC Bank:</span>
-              {(['A', 'B', 'C'] as const).map((bank) => (
-                <span
-                  key={bank}
-                  className={`${s.bankChip} ${slot.bank === bank ? s.bankChipOn : ''}`}
-                >
-                  {bank}
-                </span>
-              ))}
-            </div>
-            <span className={s.mccCcRange}>
-              {fxId === 'freqshift'
-                ? `Total ${formatFreqShiftTotalHz(params[0], params[1])} · `
-                : ''}
-              CC {slot.ccNumbers[0]}–{slot.ccNumbers[3]}
-            </span>
+        {!bypassed && (
+          <div id={settingsId} className={s.fxSettings} hidden={!open}>
+            {([0, 1, 2, 3] as const).map((idx) => renderParam(slot, idx))}
+            {fxId === 'freqshift' && (
+              <p className={s.fxTotal}>Total {formatFreqShiftTotalHz(params[0], params[1])}</p>
+            )}
+            <p className={s.fxSummary}>{def.summary}</p>
           </div>
-        </div>
+        )}
       </div>
     );
   };
 
   return (
-    <section className={s.panel} aria-label="Routing, filter and MCC FX setup">
-      <header className={s.panelHead}>
-        <span className={s.panelName}>SIGNAL ROUTING &amp; MCC FX</span>
-        <span className={s.panelSub}>
-          Out 1 filtered + FX1/FX2 · Out 2 unfiltered + FX3
-          {supportsLiveParams ? ' · Live USB CC auditioning' : ''}
-        </span>
-        <span className={s.spacer} />
-        <button
-          type="button"
-          className={s.toggleBtn}
-          disabled={!connected || !supportsLiveParams || busySlot !== null}
-          onClick={onResetFx}
-          title="Reset FX1=noop, FX2=metalverb, FX3=noop and save to board"
-        >
-          Reset FX
-        </button>
-        <button
-          type="button"
-          className={`${s.toggleBtn} ${showCcNumbers ? s.toggleOn : ''}`}
-          aria-pressed={showCcNumbers}
-          onClick={() => setShowCcNumbers((v) => !v)}
-        >
-          MIDI CCs
-        </button>
+    <section className={s.section} aria-label="Effects, routing and MCC setup">
+      <header className={s.sectionHead}>
+        <h2 className={s.sectionTitle}>Effects</h2>
+        {note && (
+          <p
+            className={`${s.sectionNote} ${note.error ? s.error : s.note}`}
+            role={note.error ? 'alert' : 'status'}
+          >
+            {note.text}
+          </p>
+        )}
+        <div className={s.barActions}>
+          <button
+            type="button"
+            className={`${s.btn} ${showCcNumbers ? s.btnOn : ''}`}
+            aria-pressed={showCcNumbers}
+            title="Show the MIDI CC number and value of every setting"
+            onClick={() => setShowCcNumbers((v) => !v)}
+          >
+            MIDI CCs
+          </button>
+          <button
+            type="button"
+            className={s.btn}
+            disabled={!connected || !supportsLiveParams || isBusy}
+            onClick={onResetFx}
+            title="Reset FX1=noop, FX2=metalverb, FX3=noop and save to board"
+          >
+            Reset FX
+          </button>
+        </div>
       </header>
 
-      <div className={s.routingGrid}>
-        {/* Group A -> Out 1 */}
-        <div className={`${s.busColumn} ${s.busColumnA}`}>
-          <div className={s.busTitleRow}>
-            <span className={s.groupBadgeA}>OUT 1 (OUT L)</span>
-            <span className={s.busDesc}>First 6 kick keys (C – F) · Filtered</span>
-          </div>
-
-          <div className={s.signalFlow} aria-label="Out 1 signal path">
-            <span>C–F</span>
-            <i>→</i>
-            <span>P1 Drive</span>
-            <i>→</i>
-            <span>P3 LP</span>
-            <i>→</i>
-            <span>FX 1</span>
-            <i>→</i>
-            <span>FX 2</span>
-            <i>→</i>
-            <span>P4/P2 HP</span>
-            <i>→</i>
-            <b>Out 1</b>
-          </div>
-
-          <div className={s.filterCard}>
-            <div className={s.filterCardHead}>
-              <span>GROUP A PANEL FILTER &amp; DRIVE</span>
-              <span className={s.filterTag}>Active on Out 1 only</span>
+      <div className={s.outs}>
+        {OUTS.map((out) => (
+          <div key={out.group} className={`${s.outGroup} ${out.group === 'B' ? s.outGroupB : ''}`}>
+            <h3 className={`${s.out} ${out.group === 'A' ? s.outA : s.outB}`}>
+              <b>{out.label}</b> <span>{out.keys}</span>
+            </h3>
+            <div className={s.fxRow}>
+              {FX_SLOTS.filter((slot) => slot.group === out.group).map(renderFxCard)}
             </div>
-            <div className={s.panelControlsGrid}>
+          </div>
+        ))}
+      </div>
+
+      <details className={s.more}>
+        <summary className={s.chevron}>Routing, panel knobs and MCC setup</summary>
+        <div className={`${s.moreBody} ${s.moreCols}`}>
+          <div>
+            <h3>Signal routing</h3>
+            <p><b>Out 1 (OUT L):</b> C–F → P1 Drive → P3 Lowpass → FX 1 → FX 2 → P4/P2 Highpass</p>
+            <p>
+              <b>Out 2 (OUT R):</b> F#–B → FX 3. P1–P4 filter and drive are bypassed, with zero crossfeed
+              from Out 1 (including isolated Rumble onset gating).
+            </p>
+          </div>
+          <div>
+            <h3>Panel knobs, Out 1 only</h3>
+            <ul>
               {GROUP_A_PANEL_CONTROLS.map((ctrl) => (
-                <div key={ctrl.id} className={s.panelCtrlItem} title={ctrl.detail}>
-                  <div className={s.panelCtrlTop}>
-                    <span className={s.ctrlId}>{ctrl.id}</span>
-                    <strong>{ctrl.name}</strong>
-                  </div>
-                  <span className={s.ctrlInput}>{ctrl.input}</span>
-                </div>
+                <li key={ctrl.id}>
+                  <b>{ctrl.id} {ctrl.name}</b> ({ctrl.input}): {ctrl.detail}
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
-
-          <div className={s.fxList}>
-            {groupASlots.map(renderFxCard)}
-          </div>
-        </div>
-
-        {/* Group B -> Out 2 */}
-        <div className={`${s.busColumn} ${s.busColumnB}`}>
-          <div className={s.busTitleRow}>
-            <span className={s.groupBadgeB}>OUT 2 (OUT R)</span>
-            <span className={s.busDesc}>Second 6 keys (F# – B) · FX only, unfiltered</span>
-          </div>
-
-          <div className={s.signalFlow} aria-label="Out 2 signal path">
-            <span>F#–B</span>
-            <i>→</i>
-            <span className={s.flowBypass}>Filter Bypassed</span>
-            <i>→</i>
-            <span>FX 3</span>
-            <i>→</i>
-            <b>Out 2</b>
-          </div>
-
-          <div className={s.bypassCard}>
-            <span className={s.bypassMark} aria-hidden="true">✕</span>
-            <div>
-              <strong>P1–P4 Filter &amp; Drive Bypassed</strong>
-              <p>
-                Keys F# through B route straight into FX 3 and Out 2 with zero crossfeed from Group A
-                (including isolated Rumble onset gating).
-              </p>
-            </div>
-          </div>
-
-          <div className={s.fxList}>
-            {groupBSlots.map(renderFxCard)}
-          </div>
-
-          <div className={s.mccGuideCard}>
-            <h5>MCC &amp; MOTION RECORDER SETUP</h5>
+          <div>
+            <h3>MCC and Motion Recorder</h3>
             <ul>
               <li>
-                <b>3-Bank MCC Cascade:</b> Set MCC modules to <b>Bank A</b> (FX 1, CC 20–23), <b>Bank B</b> (FX 2, CC 27–30), and <b>Bank C</b> (FX 3, CC 85–88). The 16bit accepts MIDI CCs on any channel.
+                Set the MCC modules to{' '}
+                {FX_SLOTS.map((slot, i) => (
+                  <React.Fragment key={slot.key}>
+                    {i > 0 ? ', ' : ''}
+                    <b>bank {slot.bank}</b> for {slot.label} (CC {slot.ccNumbers[0]}–{slot.ccNumbers[3]})
+                  </React.Fragment>
+                ))}
+                . The 16bit accepts MIDI CCs on any channel.
               </li>
               <li>
-                <b>Live USB Audition:</b> Dragging the sliders above sends <code>set-fx-param</code> through the exact MCC CC path (temporary; hardware MCC knobs take over when turned).
+                The sliders above send <code>set-fx-param</code> through the same path as the MCC CCs. They are
+                temporary: hardware MCC knobs take over when turned.
               </li>
               <li>
-                <b>Filter CCs &amp; Motion Recorder:</b> CC 71 mirrors P3 Lowpass and CC 74 mirrors P4 Highpass on Out 1. The <b>MODE</b> button records 4 bars (24 PPQN MIDI clock) of P1–P4 plus all 12 MCC CCs in RAM; changing an FX slot or uploading resets FX params and clears RAM motion.
+                CC 71 mirrors P3 Lowpass and CC 74 mirrors P4 Highpass on Out 1.
+              </li>
+              <li>
+                The <b>MODE</b> button records 4 bars (24 PPQN MIDI clock) of P1–P4 plus all 12 MCC CCs in RAM.
+                Changing an FX slot or uploading resets FX params and clears RAM motion.
               </li>
             </ul>
           </div>
         </div>
-      </div>
+      </details>
     </section>
   );
 }

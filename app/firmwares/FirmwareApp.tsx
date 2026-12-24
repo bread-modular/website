@@ -18,6 +18,9 @@ const APPS: Record<string, React.ComponentType<{ className?: string }>> = {
   '16bit-sampler': dynamic(() => import('./apps/16bit-sampler'), { ssr: false, loading: Loading }),
 };
 
+// Apps as tall as their content: the page scrolls them, not a box in the page
+const FLOWING = new Set(['16bit-sampler']);
+
 // A firmware's settings page in the site. Fullscreen covers the whole site, like
 // the 16bit eLab scope; the page stays mounted, so its connection stays open.
 // children: the line above the app (how to connect); fullscreen shows the name there.
@@ -26,6 +29,7 @@ export default function FirmwareApp({ firmware, children }: { firmware: Firmware
   const toggle = useCallback(() => setFullscreen(on => !on), []);
   const title = `${firmware.module} ${firmware.name}`;
   const App = APPS[firmware.id];
+  const flowing = FLOWING.has(firmware.id);
 
   // Fullscreen: lock page scroll and close with Escape
   useEffect(() => {
@@ -66,8 +70,8 @@ export default function FirmwareApp({ firmware, children }: { firmware: Firmware
           {fullscreen ? '✕ Exit Fullscreen' : '⛶ Fullscreen'}
         </button>
       </div>
-      <div className={styles.appBox}>
-        {App && <App className={styles.appHost} />}
+      <div className={flowing ? `${styles.appBox} ${styles.appBoxFlowing}` : styles.appBox}>
+        {App && <App className={flowing ? undefined : styles.appHost} />}
       </div>
     </section>
   );

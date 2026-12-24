@@ -318,3 +318,20 @@
 .appBar > button {
   flex: 0 0 auto;
 }
+
+/* An app as tall as its content (FLOWING in FirmwareApp). In the page the page
+   scrolls it (clip, unlike hidden, lets its sticky parts follow the page); in
+   fullscreen this box is the one scroller. */
+.app .appBoxFlowing {
+  height: auto;
+  min-height: 0;
+  overflow: clip;
+}
+
+.appFullscreen .appBoxFlowing {
+  overflow-y: auto;
+}
+
+.appBoxFlowing .appLoading {
+  height: 560px;
+}
