@@ -1,7 +1,15 @@
 // Firmwares for the digital Eurorack modules that have a settings page.
 // Most pages are single file web apps from the hardware repo, built into
-// app/firmwares/apps/<id> by scripts/sync-firmware-apps.mjs; the Audio Lab and
-// the Multi-Mix settings are written here (app/firmwares/apps/audio-lab, multi-mix).
+// app/firmwares/apps/<id> by scripts/sync-firmware-apps.mjs; the Audio Lab,
+// Multi-Mix and 16bit Sampler pages are written here (app/firmwares/apps/*).
+
+export interface FirmwareDownload {
+  file: string;
+  label: string;
+  note: string;
+  bytes: number;
+  sha256: string;
+}
 
 export interface Firmware {
   id: string;
@@ -15,6 +23,8 @@ export interface Firmware {
   description: string;
   // What the firmware does, in the page HTML for readers and agents
   features: string[];
+  // Optional compiled firmware downloads under public/downloads/<id>/
+  downloads?: FirmwareDownload[];
 }
 
 export const FIRMWARES: Firmware[] = [
@@ -67,6 +77,38 @@ export const FIRMWARES: Firmware[] = [
       'Returns: RETURN A and RETURN B mix their jack (the default), the computer\'s RTN channel over USB, or both.',
       '14 knobs send USB-MIDI CCs: VOL, SEND A and SEND B of each channel, and the returns. MAIN has no CC of its own: turn it to send all 14 again.',
       'Every change is heard at once and saved in the module as you make it; or go back to the defaults.',
+    ],
+  },
+  {
+    id: '16bit-sampler',
+    module: '16bit',
+    name: 'Sampler',
+    link: 'serial',
+    tagline: 'Split-output 12-voice drum sampler',
+    description: 'Turns the Eurorack 16bit into a 12-voice split-output drum sampler: the first six kick keys (C–F) run through KickDrive, filter and FX 1 & FX 2 to Out 1, while the upper six keys (F#–B) bypass the filter and run through FX 3 only to Out 2. Convert, trim, fade, preview and upload WAV samples and configure MCC FX slots over USB.',
+    features: [
+      'Split 12-key octave: keys C–F route to Out 1 (OUT L) with KickDrive, Lowpass/Highpass filter and FX 1 + FX 2; keys F#–B route unfiltered to Out 2 (OUT R) through FX 3 only, with zero crossfeed.',
+      'Browser-side WAV-only conversion: mixes multi-channel WAVs down to mono, resamples to 44.1 kHz, converts to 16-bit PCM, and strips all metadata chunks into a canonical 44-byte WAV.',
+      'Interactive waveform editor: drag trim start/end handles, dial in fade-in and fade-out ramps, preview the exact rendered audio, and upload only the final trimmed bytes with CRC32 verification.',
+      'Enforces the board limits (1.5 MB / ~17.0 s per slot and 6 MiB total across slots 1–11), guards the built-in flash kick on C, supports deleting slots, and shows live sample and PSRAM usage.',
+      'MCC FX setup and live USB parameter auditioning for all three slots (Bypass, Delay, MetalVerb, Techno Rumble) across MCC Banks A (CC 20–23), B (CC 27–30) and C (CC 85–88), plus 4-bar Motion Recorder reference.',
+      'Demo mode runs the full serial protocol, WAV conversion, editing and CRC32 upload checks locally without hardware.',
+    ],
+    downloads: [
+      {
+        file: '/downloads/16bit-sampler/16bit-sampler-1.6.0-p.uf2',
+        label: '16bit Sampler v1.6.0 (JP1 = p, standard)',
+        note: 'Protected NPN MIDI input — standard Big Modular 16bit carrier. Hold BOOTSEL while plugging USB-C and drop the UF2 onto RPI-RP2.',
+        bytes: 371200,
+        sha256: '67dc41d4d082766f230103b3636b8f2268536b4ed018fbb2141c402d31e91a98',
+      },
+      {
+        file: '/downloads/16bit-sampler/16bit-sampler-1.6.0-d.uf2',
+        label: '16bit Sampler v1.6.0 (JP1 = d, direct MIDI)',
+        note: 'Direct MIDI input build for JP1=d hardware configuration.',
+        bytes: 371200,
+        sha256: '6263b3e62c1b763ebe89307f8605adc8555e95257904ea666207af107361e6a1',
+      },
     ],
   },
 ];

@@ -69,6 +69,29 @@ export default async function FirmwarePage({ params }: { params: Promise<{ id: s
             {firmware.features.map(feature => <li key={feature}>{feature}</li>)}
           </ul>
         </section>
+
+        {firmware.downloads && firmware.downloads.length > 0 && (
+          <section className={styles.downloads} aria-labelledby="firmware-downloads">
+            <h2 id="firmware-downloads">Firmware builds</h2>
+            <p className={styles.downloadsHint}>
+              Hold <strong>BOOTSEL</strong> while connecting USB-C to mount the RP2350 drive, then copy the matching UF2 file onto it.
+            </p>
+            <div className={styles.downloadList}>
+              {firmware.downloads.map(item => (
+                <div key={item.file} className={styles.downloadCard}>
+                  <div className={styles.downloadMeta}>
+                    <strong>{item.label}</strong>
+                    <p>{item.note}</p>
+                    <small>{(item.bytes / 1024).toFixed(1)} KB · SHA256 {item.sha256.slice(0, 16)}…</small>
+                  </div>
+                  <a href={item.file} download className={ui.buttonGhost}>
+                    Download UF2
+                  </a>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </EuroLayout>
   );

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test:elab": "node scripts/test-elab.cjs",
+    "test:sampler": "node scripts/test-16bit-sampler.cjs",
     "test:store": "node --test tests/store.test.mjs"
   },
   "dependencies": {
