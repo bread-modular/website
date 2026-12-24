@@ -143,8 +143,8 @@ test('Sampler constants enforce 6+6 split routing and compiled UF2 builds match 
   assert.equal(constants.MAX_TOTAL_PCM_BYTES, 6_291_456);
 
   const uf2Checks = [
-    ['public/downloads/16bit-sampler/16bit-sampler-1.6.0-p.uf2', 371200, '67dc41d4d082766f230103b3636b8f2268536b4ed018fbb2141c402d31e91a98'],
-    ['public/downloads/16bit-sampler/16bit-sampler-1.6.0-d.uf2', 371200, '6263b3e62c1b763ebe89307f8605adc8555e95257904ea666207af107361e6a1'],
+    ['public/downloads/16bit-sampler/16bit-sampler-1.7.0-p.uf2', 374784, '4e4a1fcdf78af2c74b1f26e2f0912924829ea9302dc3212f367dc31bbfb20eed'],
+    ['public/downloads/16bit-sampler/16bit-sampler-1.7.0-d.uf2', 374272, '715f638d28f4613285b53dcaec74e844ff01a513585c5cdd18db69fcf708cb97'],
   ];
   for (const [relPath, expectedBytes, expectedSha] of uf2Checks) {
     const buf = readFileSync(relPath);
@@ -384,9 +384,10 @@ test('Mocked Web Serial: handshake, split routing info, key triggers, MCC FX & l
   const info = await client.queryBoardInfo();
   assert.equal(info.device, '16bit');
   assert.equal(info.app, 'sampler');
-  assert.equal(info.version, '1.6.0');
+  assert.equal(info.version, '1.7.0');
   assert.equal(info.routing, 'split');
   assert.equal(info.supportsV2, true);
+  assert.deepEqual(info.supportedFx, ['noop', 'delay', 'metalverb', 'rumble', 'freqshift']);
   assert.deepEqual(info.fx, { fx1: 'noop', fx2: 'metalverb', fx3: 'noop' });
   assert.equal(info.maxUploadWavBytes, 1500000);
   assert.equal(info.maxTotalPcmBytes, 6291456);
@@ -398,17 +399,28 @@ test('Mocked Web Serial: handshake, split routing info, key triggers, MCC FX & l
   await client.playSample(7);
   assert.deepEqual(port.playedSamples, [0, 7]);
 
-  // Configure MCC FX slots & live parameters
+  // Configure MCC FX slots (including Frequency Shifter) & live parameters
   const updatedFx = await client.setFx('fx1', 'rumble');
   assert.equal(updatedFx.fx1, 'rumble');
   assert.equal(updatedFx.fx2, 'metalverb');
-  const updatedFx3 = await client.setFx('fx3', 'delay');
-  assert.equal(updatedFx3.fx3, 'delay');
+  const updatedFx2 = await client.setFx('fx2', 'freqshift');
+  assert.equal(updatedFx2.fx2, 'freqshift');
+  assert.deepEqual(port.fxParams.fx2, [64, 64, 127, 0]);
+  const updatedFx3 = await client.setFx('fx3', 'freqshift');
+  assert.equal(updatedFx3.fx3, 'freqshift');
+  assert.deepEqual(port.fxParams.fx3, [64, 64, 127, 0]);
+  // Frequency Shifter uses zero PSRAM (all 3 slots non-PSRAM now -> 0 bytes before sample uploads)
+  assert.equal(await client.queryPsramUsage(), 0);
 
   await client.setFxParam(1, 2, 110);
   assert.equal(port.fxParams.fx1[2], 110);
-  await client.setFxParam(3, 1, 88);
-  assert.equal(port.fxParams.fx3[1], 88);
+  await client.setFxParam(2, 0, 127);
+  await client.setFxParam(2, 1, 96);
+  await client.setFxParam(2, 2, 95);
+  await client.setFxParam(2, 3, 64);
+  assert.deepEqual(port.fxParams.fx2, [127, 96, 95, 64]);
+  await client.setFxParam(3, 0, 0);
+  assert.equal(port.fxParams.fx3[0], 0);
 
   // Reset FX restores defaults
   const resetFx = await client.resetFx();
@@ -531,7 +543,80 @@ test('Mocked Web Serial: gracefully falls back on legacy firmware without get-sa
   assert.equal(info.app, 'sampler');
   assert.equal(info.routing, 'legacy');
   assert.equal(info.supportsV2, false);
+  assert.deepEqual(info.supportedFx, ['noop', 'delay', 'metalverb', 'rumble']);
+  assert.equal(info.supportedFx.includes('freqshift'), false);
   assert.deepEqual(info.fx, { fx1: 'delay', fx2: 'metalverb', fx3: 'rumble' });
+  await client.disconnect();
+});
+
+test('Frequency Shifter parameter mapping, deadzone, defaults, and v1.6.0 older-board compatibility', async () => {
+  // Constants & exact v1.7.0 knob labels/ranges/defaults
+  const def = constants.FX_DEFINITIONS.freqshift;
+  assert.equal(def.id, 'freqshift');
+  assert.equal(def.title, 'Frequency Shifter');
+  assert.deepEqual(
+    def.knobs.map((k) => [k.name, k.range, k.defaultCc]),
+    [
+      ['Shift', '-2000 – +2000 Hz', 64],
+      ['Fine', '-20.0 – +20.0 Hz', 64],
+      ['Wet/Dry', '0 – 100%', 127],
+      ['Feedback', '0 – 100%', 0],
+    ],
+  );
+  assert.deepEqual(constants.defaultParamsForFx('freqshift'), [64, 64, 127, 0]);
+
+  // Bipolar center deadzone covers CC 62..65 -> exact 0.0 Hz
+  for (const cc of [62, 63, 64, 65]) {
+    assert.equal(constants.freqShiftBipolarUnit(cc), 0, `CC ${cc} must be in deadzone`);
+    assert.equal(constants.freqShiftCoarseHz(cc), 0);
+    assert.equal(constants.freqShiftFineHz(cc), 0);
+    assert.equal(constants.formatFreqShiftCoarseHz(cc), '0.0 Hz');
+    assert.equal(constants.formatFreqShiftFineHz(cc), '0.0 Hz');
+  }
+  assert.ok(constants.freqShiftBipolarUnit(61) < 0);
+  assert.ok(constants.freqShiftBipolarUnit(66) > 0);
+
+  // Extremes & total shift bounds (-2020..+2020 Hz)
+  assert.equal(constants.freqShiftCoarseHz(0), -2000);
+  assert.equal(constants.freqShiftCoarseHz(127), 2000);
+  assert.equal(constants.freqShiftFineHz(0), -20);
+  assert.equal(constants.freqShiftFineHz(127), 20);
+  assert.equal(constants.freqShiftTotalHz(0, 0), -2020);
+  assert.equal(constants.freqShiftTotalHz(127, 127), 2020);
+  assert.equal(constants.formatFreqShiftCoarseHz(0), '-2000 Hz');
+  assert.equal(constants.formatFreqShiftCoarseHz(127), '+2000 Hz');
+  assert.equal(constants.formatFreqShiftFineHz(0), '-20.0 Hz');
+  assert.equal(constants.formatFreqShiftFineHz(127), '+20.0 Hz');
+  assert.equal(constants.formatFreqShiftTotalHz(127, 127), '+2020 Hz');
+  assert.equal(constants.formatFreqShiftTotalHz(64, 64), '0.0 Hz');
+  assert.equal(constants.formatPercentCc(0), '0%');
+  assert.equal(constants.formatPercentCc(127), '100%');
+  // Small shifts (< 10 Hz) show 1 decimal, >= 10 Hz show integer
+  assert.match(constants.formatFreqShiftCoarseHz(68), /^\+\d+\.\d Hz$/);
+  assert.match(constants.formatFreqShiftCoarseHz(75), /^\+\d+ Hz$/);
+
+  // Simulated v1.6.0 board (omits supported_fx and rejects freqshift without mutating slot)
+  const v160Port = new serial.DemoSamplerPort({
+    version: '1.6.0',
+    supportedFx: constants.LEGACY_FX_OPTIONS,
+    omitSupportedFx: true,
+  });
+  const client = new serial.SamplerSerialClient({ chunkDelayMs: 0 });
+  await client.connect(v160Port);
+  const info = await client.queryBoardInfo();
+  assert.equal(info.version, '1.6.0');
+  assert.equal(info.routing, 'split');
+  assert.equal(info.supportsV2, true);
+  assert.deepEqual(info.supportedFx, ['noop', 'delay', 'metalverb', 'rumble']);
+  assert.equal(info.supportedFx.includes('freqshift'), false);
+
+  // Attempting to set freqshift on v1.6.0 board rejects cleanly & preserves existing slot FX
+  await assert.rejects(() => client.setFx('fx2', 'freqshift'), /rejected "freqshift"/i);
+  assert.equal(v160Port.fx.fx2, 'metalverb');
+
+  // Legacy FX still work normally on v1.6.0
+  const okLegacy = await client.setFx('fx1', 'rumble');
+  assert.equal(okLegacy.fx1, 'rumble');
   await client.disconnect();
 });
 
@@ -562,8 +647,9 @@ test('UI components render split 6+6 keyboard, Out 1 filtered / Out 2 unfiltered
 
   const fxHtml = renderToStaticMarkup(
     React.createElement(MccFxPanel, {
-      fxState: { fx1: 'rumble', fx2: 'metalverb', fx3: 'delay' },
-      fxParams: { fx1: [64, 48, 72, 0], fx2: [24, 64, 40, 32], fx3: [64, 48, 56, 0] },
+      fxState: { fx1: 'rumble', fx2: 'freqshift', fx3: 'delay' },
+      fxParams: { fx1: [64, 48, 72, 0], fx2: [64, 64, 127, 0], fx3: [64, 48, 56, 0] },
+      supportedFx: constants.FX_OPTIONS,
       busySlot: null,
       connected: true,
       supportsLiveParams: true,
@@ -572,6 +658,8 @@ test('UI components render split 6+6 keyboard, Out 1 filtered / Out 2 unfiltered
       onResetFx: () => {},
     }),
   );
+  // Strictly uses the 3 existing FX slots (FX 1, FX 2, FX 3) — no extra panel or slot
+  assert.equal((fxHtml.match(/data-fx-slot="/g) || []).length, 3);
   assert.ok(fxHtml.includes('OUT 1 (OUT L)'));
   assert.ok(fxHtml.includes('OUT 2 (OUT R)'));
   assert.ok(fxHtml.includes('P1–P4 Filter &amp; Drive Bypassed'));
@@ -582,6 +670,30 @@ test('UI components render split 6+6 keyboard, Out 1 filtered / Out 2 unfiltered
   assert.ok(fxHtml.includes('CC 27'));
   assert.ok(fxHtml.includes('CC 85'));
   assert.ok(fxHtml.includes('Reset FX'));
+  assert.ok(fxHtml.includes('Frequency Shifter (freqshift)'));
+  assert.ok(fxHtml.includes('>Shift<'));
+  assert.ok(fxHtml.includes('>Fine<'));
+  assert.ok(fxHtml.includes('>Wet/Dry<'));
+  assert.ok(fxHtml.includes('>Feedback<'));
+  assert.ok(fxHtml.includes('Total 0.0 Hz'));
+  assert.ok(fxHtml.includes('100%'));
+
+  // Older board (v1.6.0 / legacy): freqshift option is disabled with v1.7.0 hint
+  const legacyFxHtml = renderToStaticMarkup(
+    React.createElement(MccFxPanel, {
+      fxState: { fx1: 'noop', fx2: 'metalverb', fx3: 'noop' },
+      fxParams: { fx1: [0, 0, 0, 0], fx2: [24, 64, 40, 32], fx3: [0, 0, 0, 0] },
+      supportedFx: constants.LEGACY_FX_OPTIONS,
+      busySlot: null,
+      connected: true,
+      supportsLiveParams: true,
+      onChangeFx: () => {},
+      onChangeFxParam: () => {},
+      onResetFx: () => {},
+    }),
+  );
+  assert.match(legacyFxHtml, /<option[^>]*value="freqshift"[^>]*disabled/);
+  assert.ok(legacyFxHtml.includes('requires v1.7.0'));
 
   // WaveformEditor renders trim/fade controls and board limit info
   const src = wav.decodeAndConvertWav(makePcm16MonoWav(new Int16Array(4410).fill(12000)), 'hat.wav');

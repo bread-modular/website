@@ -5,7 +5,9 @@ import {
   BOARD_PSRAM_TOTAL_BYTES,
   BOARD_SAMPLE_RATE,
   BOARD_WAV_HEADER_BYTES,
+  FX_OPTIONS,
   FX_SLOTS,
+  LATEST_FIRMWARE_VERSION,
   MAX_TOTAL_PCM_BYTES,
   MAX_UPLOAD_WAV_BYTES,
   SAMPLER_KEYS,
@@ -213,10 +215,12 @@ export default function SamplerApp({ className }: { className?: string }) {
         setStatusText(demo ? `Demo · v${info.version}` : `Connected · v${info.version}`);
         setNote({
           text: demo
-            ? 'Demo mode active: full v2 serial protocol, WAV conversion, trim/fade/preview, CRC32 upload and live MCC FX controls run locally.'
+            ? `Demo mode active (v${info.version}): full serial protocol, WAV conversion, trim/fade/preview, CRC32 upload and live MCC FX controls (including Frequency Shifter) run locally.`
             : info.routing === 'split'
-              ? `Connected to 16bit Sampler v${info.version} (split outputs). Click keys to trigger, edit & upload WAVs, or tweak MCC FX live.`
-              : `Connected to 16bit Sampler v${info.version} (legacy firmware — update to v1.6.0 for split Out 1/Out 2 routing and live FX controls).`,
+              ? info.supportedFx.includes('freqshift')
+                ? `Connected to 16bit Sampler v${info.version} (split outputs). Click keys to trigger, edit & upload WAVs, or tweak MCC FX live.`
+                : `Connected to 16bit Sampler v${info.version} (split outputs — update to v${LATEST_FIRMWARE_VERSION} for Frequency Shifter MCC FX).`
+              : `Connected to 16bit Sampler v${info.version} (legacy firmware — update to v${LATEST_FIRMWARE_VERSION} for split Out 1/Out 2 routing, Frequency Shifter, and live FX controls).`,
         });
       } catch (err) {
         await client.disconnect();
@@ -799,6 +803,7 @@ export default function SamplerApp({ className }: { className?: string }) {
             <MccFxPanel
               fxState={fxState}
               fxParams={fxParams}
+              supportedFx={boardInfo?.supportedFx ?? FX_OPTIONS}
               busySlot={busyFxSlot}
               connected={connected && !busy}
               supportsLiveParams={!!boardInfo?.supportsV2}
