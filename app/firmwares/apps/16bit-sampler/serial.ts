@@ -1,12 +1,16 @@
 // Web Serial protocol client & in-memory Demo serial port for the Eurorack 16bit Sampler.
-// Aligned 1:1 with finalized firmware contract v2 (115200 8N1, ::val:: framing,
-// get-sampler-info, get-samples, delete-sample, set-fx-param, reset-fx, write-sample-base64).
+// Aligned 1:1 with finalized firmware contract v3 (v1.7.0, 115200 8N1, ::val:: framing,
+// get-sampler-info with supported_fx, get-samples, delete-sample, set-fx-param, reset-fx,
+// write-sample-base64), preserving backward compatibility with v1.6.0 and legacy boards.
 
 import {
   BOARD_BITS_PER_SAMPLE,
   BOARD_CHANNELS,
   BOARD_SAMPLE_RATE,
+  FX_OPTIONS,
   FX_SLOTS,
+  LATEST_FIRMWARE_VERSION,
+  LEGACY_FX_OPTIONS,
   MAX_SLOT_PCM_BYTES,
   MAX_TOTAL_PCM_BYTES,
   MAX_UPLOAD_BASE64_CHARS,
@@ -43,6 +47,7 @@ export interface BoardInfo {
   version: string;
   routing: 'split' | 'legacy';
   supportsV2: boolean;
+  supportedFx: FxId[];
   fx: Record<FxSlotKey, FxId>;
   slotSamples: number[]; // length 12, PCM16 sample count per slot 0..11
   usedPcmBytes: number;
@@ -406,6 +411,7 @@ export class SamplerSerialClient {
     let maxSlotPcmBytes = MAX_SLOT_PCM_BYTES;
     let maxTotalPcmBytes = MAX_TOTAL_PCM_BYTES;
     let usedPcmBytes = 0;
+    let supportedFx: FxId[] = [...LEGACY_FX_OPTIONS];
     let fx: Record<FxSlotKey, FxId> = { fx1: 'noop', fx2: 'metalverb', fx3: 'noop' };
 
     try {
@@ -417,6 +423,7 @@ export class SamplerSerialClient {
         max_slot_pcm_bytes: number;
         max_total_pcm_bytes: number;
         used_pcm_bytes: number;
+        supported_fx: unknown;
         fx1: string;
         fx2: string;
         fx3: string;
@@ -435,6 +442,14 @@ export class SamplerSerialClient {
       }
       if (typeof parsed.used_pcm_bytes === 'number' && parsed.used_pcm_bytes >= 0) {
         usedPcmBytes = parsed.used_pcm_bytes;
+      }
+      if (Array.isArray(parsed.supported_fx)) {
+        const valid = parsed.supported_fx.filter(
+          (item): item is FxId => typeof item === 'string' && isValidFxId(item),
+        );
+        if (valid.length > 0) {
+          supportedFx = Array.from(new Set(valid));
+        }
       }
       fx = {
         fx1: typeof parsed.fx1 === 'string' && isValidFxId(parsed.fx1) ? parsed.fx1 : 'noop',
@@ -471,6 +486,7 @@ export class SamplerSerialClient {
       version,
       routing,
       supportsV2,
+      supportedFx,
       fx,
       slotSamples,
       usedPcmBytes,
@@ -539,11 +555,17 @@ export class SamplerSerialClient {
     const fx1 = await this.queryValue('get-fx1');
     const fx2 = await this.queryValue('get-fx2');
     const fx3 = await this.queryValue('get-fx3');
-    return {
+    const result: Record<FxSlotKey, FxId> = {
       fx1: isValidFxId(fx1) ? fx1 : 'noop',
       fx2: isValidFxId(fx2) ? fx2 : 'metalverb',
       fx3: isValidFxId(fx3) ? fx3 : 'noop',
     };
+    if (result[slot] !== fx) {
+      throw new Error(
+        `Board rejected "${fx}" on ${slot.toUpperCase()} (kept "${result[slot]}"). Update firmware to v${LATEST_FIRMWARE_VERSION} for Frequency Shifter support.`,
+      );
+    }
+    return result;
   }
 
   async setFxParam(slotIndex: 1 | 2 | 3, paramIndex: 0 | 1 | 2 | 3, value: number): Promise<void> {
@@ -702,6 +724,8 @@ export class DemoSamplerPort implements SamplerSerialPort {
   readonly maxUploadWavBytes: number;
   readonly maxSlotPcmBytes: number;
   readonly maxTotalPcmBytes: number;
+  readonly supportedFx: FxId[];
+  readonly omitSupportedFx: boolean;
   readonly fx: Record<FxSlotKey, FxId>;
   readonly fxParams: Record<FxSlotKey, [number, number, number, number]>;
   readonly uploadedSamples = new Map<number, Uint8Array>();
@@ -714,15 +738,19 @@ export class DemoSamplerPort implements SamplerSerialPort {
     version?: string;
     app?: string;
     fx?: Partial<Record<FxSlotKey, FxId>>;
+    supportedFx?: readonly FxId[];
+    omitSupportedFx?: boolean;
     maxUploadWavBytes?: number;
     maxSlotPcmBytes?: number;
     maxTotalPcmBytes?: number;
   } = {}) {
-    this.version = options.version ?? '1.6.0';
+    this.version = options.version ?? LATEST_FIRMWARE_VERSION;
     this.app = options.app ?? 'sampler';
     this.maxUploadWavBytes = options.maxUploadWavBytes ?? MAX_UPLOAD_WAV_BYTES;
     this.maxSlotPcmBytes = options.maxSlotPcmBytes ?? MAX_SLOT_PCM_BYTES;
     this.maxTotalPcmBytes = options.maxTotalPcmBytes ?? MAX_TOTAL_PCM_BYTES;
+    this.supportedFx = options.supportedFx ? [...options.supportedFx] : [...FX_OPTIONS];
+    this.omitSupportedFx = options.omitSupportedFx ?? false;
     this.fx = {
       fx1: options.fx?.fx1 ?? FX_SLOTS[0].defaultFx,
       fx2: options.fx?.fx2 ?? FX_SLOTS[1].defaultFx,
@@ -923,7 +951,7 @@ export class DemoSamplerPort implements SamplerSerialPort {
     } else if (cmd === 'audio-load') {
       this.emit('avg 14.2% peak 21.8% underruns 0');
     } else if (cmd === 'get-sampler-info') {
-      const json = JSON.stringify({
+      const payload: Record<string, unknown> = {
         app: this.app,
         version: this.version,
         routing: 'split',
@@ -941,8 +969,11 @@ export class DemoSamplerPort implements SamplerSerialPort {
         fx1: this.fx.fx1,
         fx2: this.fx.fx2,
         fx3: this.fx.fx3,
-      });
-      this.emit(`::val::${json}::val::`);
+      };
+      if (!this.omitSupportedFx) {
+        payload.supported_fx = this.supportedFx;
+      }
+      this.emit(`::val::${JSON.stringify(payload)}::val::`);
     } else if (cmd === 'get-samples') {
       this.emit(`::val::${this.slotSampleCounts().join(',')}::val::`);
     } else if (cmd === 'get-fx1') {
@@ -955,12 +986,12 @@ export class DemoSamplerPort implements SamplerSerialPort {
       const m = cmd.match(/^set-fx([123])\s+(\S+)$/)!;
       const slot = `fx${m[1]}` as FxSlotKey;
       const fx = m[2];
-      if (isValidFxId(fx)) {
+      if (isValidFxId(fx) && this.supportedFx.includes(fx)) {
         this.fx[slot] = fx;
         this.fxParams[slot] = defaultParamsForFx(fx);
         this.emit(`OK set-${slot} ${fx}`);
       } else {
-        this.emit(`ERR set-${slot} unknown fx ${fx}`);
+        this.emit(`ERR set-fx code=unknown_fx msg=No such fx found: ${fx}`);
       }
     } else if (/^set-fx-param\s+(\d+)\s+(\d+)\s+(\d+)$/.test(cmd)) {
       const m = cmd.match(/^set-fx-param\s+(\d+)\s+(\d+)\s+(\d+)$/)!;

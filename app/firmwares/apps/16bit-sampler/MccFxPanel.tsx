@@ -6,6 +6,8 @@ import {
   FX_OPTIONS,
   FX_SLOTS,
   GROUP_A_PANEL_CONTROLS,
+  LATEST_FIRMWARE_VERSION,
+  formatFreqShiftTotalHz,
   type FxId,
   type FxSlotConfig,
   type FxSlotKey,
@@ -15,6 +17,7 @@ import s from './sampler.module.css';
 export interface MccFxPanelProps {
   fxState: Record<FxSlotKey, FxId>;
   fxParams: Record<FxSlotKey, [number, number, number, number]>;
+  supportedFx?: readonly FxId[];
   busySlot: FxSlotKey | null;
   connected: boolean;
   supportsLiveParams: boolean;
@@ -39,6 +42,7 @@ function knobPointerCoords(ccValue: number): { x2: number; y2: number } {
 export default function MccFxPanel({
   fxState,
   fxParams,
+  supportedFx = FX_OPTIONS,
   busySlot,
   connected,
   supportsLiveParams,
@@ -78,11 +82,15 @@ export default function MccFxPanel({
               onChange={(e) => onChangeFx(slot.key, e.target.value as FxId)}
               className={s.fxSelect}
             >
-              {FX_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {FX_DEFINITIONS[opt].title} ({opt})
-                </option>
-              ))}
+              {FX_OPTIONS.map((opt) => {
+                const isSupported = supportedFx.includes(opt) || opt === fxId;
+                return (
+                  <option key={opt} value={opt} disabled={!isSupported}>
+                    {FX_DEFINITIONS[opt].title} ({opt})
+                    {!isSupported ? ` — requires v${LATEST_FIRMWARE_VERSION}` : ''}
+                  </option>
+                );
+              })}
             </select>
           </label>
         </div>
@@ -123,6 +131,9 @@ export default function MccFxPanel({
                       )}
                     </svg>
                     <span className={s.mccKnobName}>{knob.name}</span>
+                    {!isNc && knob.formatValue && (
+                      <span className={s.mccKnobVal}>{knob.formatValue(ccVal)}</span>
+                    )}
                     {showCcNumbers && (
                       <span className={s.mccKnobCc}>
                         CC {cc}{!isNc ? ` · ${ccVal}` : ''}
@@ -156,7 +167,10 @@ export default function MccFxPanel({
             return (
               <div key={kKey} className={s.mccKnobDetail}>
                 <strong>
-                  {knob.name} · CC {slot.ccNumbers[idx]} ({knob.range}) · Value {params[idx]}/127
+                  {knob.name} · CC {slot.ccNumbers[idx]} ({knob.range}) ·{' '}
+                  {knob.formatValue
+                    ? `${knob.formatValue(params[idx])} (CC ${params[idx]}/127)`
+                    : `Value ${params[idx]}/127`}
                 </strong>
                 <span>{knob.description}</span>
               </div>
@@ -176,6 +190,9 @@ export default function MccFxPanel({
               ))}
             </div>
             <span className={s.mccCcRange}>
+              {fxId === 'freqshift'
+                ? `Total ${formatFreqShiftTotalHz(params[0], params[1])} · `
+                : ''}
               CC {slot.ccNumbers[0]}–{slot.ccNumbers[3]}
             </span>
           </div>

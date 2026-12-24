@@ -1079,6 +1079,14 @@
   line-height: 1.2;
 }
 
+.mccKnobVal {
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
 .mccKnobCc {
   font-size: 9px;
   font-variant-numeric: tabular-nums;
