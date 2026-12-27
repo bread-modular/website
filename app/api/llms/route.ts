@@ -113,7 +113,7 @@ export async function GET() {
     '',
     section('Eurorack', [
       { url: '/', title: 'Bread Modular', desc: 'Eurorack Made Affordable: what is available today.' },
-      { url: '/modules', title: 'Eurorack modules', desc: 'The modules you can order, with 3D views, specs and design files.' },
+      { url: '/modules', title: 'Eurorack modules', desc: 'The modules you can order fully assembled (not kits), with 3D views, specs and design files.' },
       ...PRODUCTS.map(product => ({ url: productPath(product), title: product.name, desc: [product.description, product.status].filter(Boolean).join(' ') })),
       ...CASE_LAYOUTS.map(layout => ({
         url: layout.id === DEFAULT_CASE_CONFIG.layout ? '/eurorack-case' : `/eurorack-case?layout=${layout.id}`,

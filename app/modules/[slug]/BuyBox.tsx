@@ -62,6 +62,13 @@ export default function BuyBox({ slug, name, offer, shipping }: Props) {
     <>
       <div className={styles.buy}>
         {offer && <p className={styles.price}>{offer.price.text} <small>{offer.price.currency}</small></p>}
+        <p className={styles.assembled}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="m7.5 12.5 3 3 6-6.5" />
+          </svg>
+          <strong>Comes fully assembled</strong>
+        </p>
         <div ref={buttonRef} className={styles.buyActions}>
           <BuyButton slug={slug} name={name} offer={offer} className={`${ui.button} ${styles.buyButton}`} />
           <a href="#downloads" className={`${ui.buttonGhost} ${styles.diyButton}`}>DIY IT <span aria-hidden="true">↓</span></a>

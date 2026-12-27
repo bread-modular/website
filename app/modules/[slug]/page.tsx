@@ -239,6 +239,9 @@ export default async function ModulePage({ params }: Props) {
           <p className={ui.eyebrow}>DIY parts list</p>
           <h2 id="diy-parts-title">Parts to source yourself.</h2>
           <p className={styles.diyIntro}>
+            <strong>Only if you build your own.</strong> The {product.name} we sell comes fully assembled, so you do not need any of these parts.
+          </p>
+          <p className={styles.diyIntro}>
             Surface-mount parts are assembled by JLCPCB from the fab zip above. Source and hand-solder these through-hole and mechanical parts yourself — see the{' '}
             <Link href="/blog/diy-assembly-guide" className={ui.textLink}>DIY assembly guide</Link> for the full walkthrough.
           </p>

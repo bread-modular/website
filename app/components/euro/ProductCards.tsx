@@ -19,7 +19,7 @@ export default async function ProductCards({ preload = false }: { preload?: bool
                 <Image src={posterUrl(product)} alt="" fill sizes="(max-width: 760px) 100vw, (max-width: 960px) 50vw, 370px" preload={preload} />
               </span>
               <span className={styles.body}>
-                <span className={styles.meta}>{product.hp} HP{offer && ` · ${offer.price.text}`}{soldOut && ' · Sold out'}</span>
+                <span className={styles.meta}>{product.hp} HP · Assembled{offer && ` · ${offer.price.text}`}{soldOut && ' · Sold out'}</span>
                 <strong>{product.name}</strong>
                 <span className={styles.tagline}>{product.tagline}</span>
                 <span className={styles.action}>{soldOut ? 'See it' : 'See it and buy'} <span aria-hidden="true">→</span></span>
