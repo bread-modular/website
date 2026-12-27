@@ -130,7 +130,7 @@ export default function Cart() {
                           <Link href={productPath(product)} onClick={close}><strong>{product.name}</strong></Link>
                           <span className={styles.linePrice}>{offer ? toPrice(offer.price.unit * quantity, offer.price.currency).text : store ? '' : '…'}</span>
                         </div>
-                        <span className={styles.lineMeta}>{product.hp} HP{offer && quantity > 1 && ` · ${offer.price.text} each`}</span>
+                        <span className={styles.lineMeta}>{product.hp} HP · Assembled{offer && quantity > 1 && ` · ${offer.price.text} each`}</span>
                         <div className={styles.lineActions}>
                           <div className={styles.stepper} role="group" aria-label={`Quantity of ${product.name}`}>
                             <button type="button" onClick={() => setQuantity(product.slug, quantity - 1)} disabled={quantity === 1} aria-label="One less">−</button>

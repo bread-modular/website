@@ -76,6 +76,26 @@
   color: var(--ink-soft);
 }
 
+.assembled {
+  margin-bottom: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.assembled svg {
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.assembled strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .buyActions {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);   /* 60% cart, 40% DIY IT */
